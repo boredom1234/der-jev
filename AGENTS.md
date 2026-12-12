@@ -1,7 +1,8 @@
 # Der Jev — Agent Notes
 
 Der Jev is an Android-only Expo app. It scans text with Google ML Kit on the device and can answer
-multiple-choice questions with a free text reader plus Jev 1.14 through OpenRouter.
+multiple-choice questions with a selectable text reader (free by default) plus Jev 1.14 through
+OpenRouter.
 
 ## Stack
 
@@ -11,7 +12,7 @@ multiple-choice questions with a free text reader plus Jev 1.14 through OpenRout
   - Reader: selectable in Settings, default `meta/muse-ember-1.1:free`. Extracts questions and
     options from scanned text.
   - Decider: `typesafe/jev-1.14` — returns a typed choice and probabilities.
-- `expo-secure-store` for the user's OpenRouter API key.
+- `expo-secure-store` for the user's OpenRouter API key and the reader model choice.
 - `expo-image-manipulator` for JPEG normalization.
 - `expo-image-picker` for camera/gallery and the manual crop screen.
 
@@ -111,6 +112,10 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - Use `recognizeText(uri, 'latin')` from `rn-mlkit-ocr`. The old `detectFromUri`
   API is not part of version 0.3.x.
 - The reader uses `POST https://openrouter.ai/api/v1/chat/completions` with the selected model.
+- The picker requests `GET /api/v1/models` with `supported_parameters=structured_outputs`,
+  `endpoints=/api/v1/chat/completions`, `output_modalities=text`, server-side `sort`/`q`, and
+  60-row offsets. Mixed-output models still pass the modality filter, so the client keeps only
+  `output_modalities === ['text']`.
 - The extraction cache is keyed by reader model and scanned text, so changing the model re-reads
   the same scan.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
