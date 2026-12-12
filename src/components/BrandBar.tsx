@@ -11,7 +11,7 @@ export function BrandBar({ onOpenSettings }: Props) {
     <View style={styles.row}>
       <View style={styles.names}>
         <Text style={styles.name}>Der Jev</Text>
-        <Text style={styles.tagline}>Text scanner</Text>
+        <Text style={styles.tagline}>Scan & answer</Text>
       </View>
 
       <View style={styles.actions}>

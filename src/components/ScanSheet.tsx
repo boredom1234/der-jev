@@ -45,9 +45,9 @@ export function ScanSheet({
             <View style={styles.placeholderIcon}>
               <Ionicons name="image-outline" size={26} color={colors.accent} />
             </View>
-            <Text style={styles.placeholderTitle}>Your image goes here</Text>
+            <Text style={styles.placeholderTitle}>Add a photo or screenshot</Text>
             <Text style={styles.placeholderBody}>
-              Take a photo or pick any image from your gallery.
+              Crop the question you want to answer, or scan any text.
             </Text>
           </View>
         )}

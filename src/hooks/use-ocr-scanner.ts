@@ -142,7 +142,7 @@ export function useOcrScanner() {
       if (!permission.granted) {
         Alert.alert(
           'Camera access needed',
-          'Allow camera access so Der Jev can read text from the photos you take.',
+          'Allow camera access so Der Jev can scan questions and text from your photos.',
           [
             { text: 'Not now', style: 'cancel' },
             { text: 'Open settings', onPress: () => void Linking.openSettings() },

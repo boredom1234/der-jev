@@ -35,10 +35,11 @@ export default function HomeScreen() {
             <Ionicons name="scan" size={38} color={colors.accent} />
           </View>
           <Text style={styles.title}>
-            Turn photos into{'\n'}editable text.
+            Scan the question.{'\n'}Get the answer.
           </Text>
           <Text style={styles.lede}>
-            Read text on your device, then answer multiple-choice questions with Jev.
+            Crop a multiple-choice question, read it on your phone, and let Jev answer. Plain text
+            scanning still works for any image.
           </Text>
         </View>
 

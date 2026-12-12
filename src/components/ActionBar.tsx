@@ -37,7 +37,7 @@ export function ActionBar({ isBusy, hasImage, onCamera, onGallery }: Props) {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Choose an image from the gallery"
+          accessibilityLabel="Choose a photo or screenshot from the gallery"
           accessibilityState={{ disabled: isBusy }}
           disabled={isBusy}
           onPress={onGallery}

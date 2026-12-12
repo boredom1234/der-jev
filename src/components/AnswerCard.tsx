@@ -54,7 +54,7 @@ export function AnswerCard({
         onOpenSettings={onOpenSettings}
       />
 
-      <Text style={styles.privacy}>Recognized text is sent to OpenRouter when you answer.</Text>
+      <Text style={styles.privacy}>Scanned text is sent to OpenRouter when you answer.</Text>
     </View>
   );
 }

@@ -85,14 +85,14 @@ export function ResultSection({ text, status, error, onRetry }: Props) {
     <View style={styles.section}>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Recognized text</Text>
+          <Text style={styles.title}>Scanned text</Text>
           <Text style={styles.meta}>{describeStatus(status, wordCount, text.length)}</Text>
         </View>
 
         {hasText ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Copy recognized text"
+            accessibilityLabel="Copy scanned text"
             hitSlop={6}
             onPress={copyText}
             style={({ pressed }) => [styles.copy, pressed && styles.copyPressed]}

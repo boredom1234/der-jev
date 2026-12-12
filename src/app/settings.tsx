@@ -123,7 +123,8 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>OpenRouter</Text>
           <Text style={styles.cardBody}>
-            Answers use Jev 1.14 through OpenRouter. Create a key at openrouter.ai/settings/keys.
+            Scan text and answer multiple-choice questions with Jev 1.14 through OpenRouter. Create
+            a key at openrouter.ai/settings/keys.
           </Text>
 
           {loading ? (
@@ -221,10 +222,10 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Privacy</Text>
           <Text style={styles.cardBody}>
-            OCR runs on your phone with Google ML Kit. When you tap Answer, the recognized text is
-            sent to OpenRouter. A free reader extracts the questions, then Jev 1.14 chooses the
-            answers. The image is not uploaded. Providers may retain prompts. Your key is encrypted
-            on this device and is not sent anywhere else.
+            Text recognition runs on your phone with Google ML Kit. When you tap Answer, the scanned
+            text is sent to OpenRouter. A free reader extracts the questions, then Jev 1.14 chooses
+            the answers. The image is not uploaded. Providers may retain prompts. Your key is
+            encrypted on this device and is not sent anywhere else.
           </Text>
         </View>
       </ScrollView>

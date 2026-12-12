@@ -2,7 +2,7 @@
   "expo": {
     "name": "Der Jev",
     "slug": "der-jev",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "derjev",
@@ -13,7 +13,7 @@
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.derjev.ocr",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#1A1A19",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,7 +26,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Der Jev needs camera access to read text from the photos you take.",
+          "cameraPermission": "Der Jev needs camera access to scan questions and text from your photos.",
           "microphonePermission": false
         }
       ],
