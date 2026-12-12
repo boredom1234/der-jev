@@ -3,6 +3,7 @@ import { Alert, AppState, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { recognizeText } from 'rn-mlkit-ocr';
+import { getAutoMode } from '@/lib/auto-mode';
 import {
   clearCameraMarker,
   findInterruptedCameraPhoto,
@@ -39,11 +40,13 @@ export function useOcrScanner() {
   const [status, setStatus] = useState<ScanStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [autoAnswerPending, setAutoAnswerPending] = useState(false);
 
   const requestId = useRef(0);
   const presentedUri = useRef<string | null>(null);
   const pickerInFlight = useRef(false);
   const recovering = useRef(false);
+  const autoAnswer = useRef(false);
 
   const read = useCallback(async (uri: string) => {
     const id = ++requestId.current;
@@ -61,6 +64,11 @@ export function useOcrScanner() {
       const nextText = result?.text?.trim() ?? '';
       setText(nextText);
       setStatus(nextText ? 'ready' : 'empty');
+
+      if (nextText && autoAnswer.current) {
+        autoAnswer.current = false;
+        setAutoAnswerPending(true);
+      }
     } catch (caught) {
       if (requestId.current !== id) {
         return;
@@ -171,6 +179,7 @@ export function useOcrScanner() {
       }
 
       if (recovery) {
+        autoAnswer.current = recovery.auto;
         setNotice('Recovered the photo from before Android closed the app.');
         await applyAsset(recovery.uri);
         return;
@@ -228,11 +237,19 @@ export function useOcrScanner() {
         return;
       }
 
+      const autoMode = await getAutoMode();
+
       pickerInFlight.current = true;
-      markCameraStarted();
+      markCameraStarted(autoMode);
 
       try {
-        applyPickerResult(await ImagePicker.launchCameraAsync(pickerOptions));
+        const result = await ImagePicker.launchCameraAsync({
+          ...pickerOptions,
+          allowsEditing: !autoMode,
+        });
+
+        autoAnswer.current = autoMode && !result.canceled;
+        applyPickerResult(result);
       } finally {
         clearCameraMarker();
         pickerInFlight.current = false;
@@ -244,6 +261,7 @@ export function useOcrScanner() {
   }, [applyPickerResult]);
 
   const pickFromLibrary = useCallback(async () => {
+    autoAnswer.current = false;
     setError(null);
     setNotice(null);
 
@@ -269,14 +287,18 @@ export function useOcrScanner() {
 
   const clear = useCallback(() => {
     requestId.current += 1;
+    autoAnswer.current = false;
     presentedUri.current = null;
     setImageUri(null);
     setOcrUri(null);
     setText('');
     setError(null);
     setNotice(null);
+    setAutoAnswerPending(false);
     setStatus('idle');
   }, []);
+
+  const consumeAutoAnswer = useCallback(() => setAutoAnswerPending(false), []);
 
   return {
     imageUri,
@@ -284,6 +306,8 @@ export function useOcrScanner() {
     status,
     error,
     notice,
+    autoAnswerPending,
+    consumeAutoAnswer,
     isBusy: status === 'scanning',
     scanWithCamera,
     pickFromLibrary,

@@ -10,6 +10,7 @@ and Jev 1.14 chooses answers through OpenRouter.
 
 - On-device OCR for English text.
 - Manual crop before OCR.
+- Auto mode: take a photo and get the answer without cropping or tapping Answer.
 - Multiple-choice question extraction with a selectable reader model.
 - Jev 1.14 answers with per-option probabilities and per-question retry.
 - Live OpenRouter limits in Settings: free-model remaining, key budget, and reset time.
@@ -71,6 +72,7 @@ before distributing the app.
 - `src/lib/reader.ts` — text reader that extracts questions and options.
 - `src/lib/reader-model.ts` — saved reader model choice.
 - `src/lib/models.ts` — OpenRouter model list with search, sort, and paging.
+- `src/lib/auto-mode.ts` — saved auto-mode flag.
 - `src/lib/camera-recovery.ts` — restores a camera photo when Android kills the app mid-capture.
 - `src/lib/jev.ts` — Jev Decisions API client and answer mapping.
 - `src/lib/openrouter.ts` — shared OpenRouter HTTP and error layer.
@@ -134,6 +136,20 @@ JSON output and text-only responses, which the reader requires. The **Free**, **
 API's `q` parameter. The choice is stored on the device; **Reset to default** returns to
 `meta/muse-ember-1.1:free`.
 
+### Auto mode
+
+Settings → Scanning → **Auto mode** makes the camera button a one-shot flow: take a photo and the
+app reads it, extracts the questions, asks Jev, and scrolls to the answer. It skips the crop screen
+and the **Answer with Jev** tap.
+
+- The Camera app still opens and asks you to confirm the shot; Android does not allow the app to
+  press its shutter.
+- Skipping the crop means OCR reads the whole frame, so keep the question large and centered.
+- Gallery picks are unchanged: they keep the crop screen and the manual answer.
+- A photo restored after Android closed the app also auto-answers if the cancelled session was in
+  auto mode.
+- The flag is stored on the device and survives restarts.
+
 ### API key
 
 Create a key at https://openrouter.ai/settings/keys, open Settings in the app, and save it. The key
@@ -148,6 +164,7 @@ are billed to your OpenRouter account.
 - The reader works from scanned text only. Radio buttons and layout that OCR drops cannot be recovered.
 - If Android closes the app while the camera is open, the photo is restored on the next start within
   two minutes. A restored photo can be uncropped.
+- Auto mode skips the crop, so OCR quality depends on how tightly you frame the question.
 - A paid reader is billed per request; the picker shows each model's price.
 - Only models that support strict structured output are listed. If a model still cannot route, the
   answer card shows OpenRouter's own reason.

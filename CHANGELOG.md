@@ -3,6 +3,20 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.7.0] - 2026-12-12
+
+### Added
+
+- Auto mode in Settings. Pressing the camera button skips the crop screen and answers the scan
+  automatically, without tapping Answer. The Camera app still asks you to confirm the shot.
+- The setting is saved on the device, and the app scrolls to the answer in auto mode.
+
+### Changed
+
+- A photo restored after an app kill auto-answers when the interrupted capture was in auto mode.
+- Gallery picks keep the crop screen and manual answer.
+- Bumped the app to 1.7.0 (versionCode 13).
+
 ## [1.6.1] - 2026-12-12
 
 ### Fixed

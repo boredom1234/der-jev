@@ -4,13 +4,18 @@ const MARKER_NAME = 'camera-flow.json';
 const PICKER_DIR_NAME = 'ImagePicker';
 const RECOVERY_WINDOW_MS = 2 * 60 * 1000;
 
-export type CameraRecovery = { uri: string } | 'empty' | null;
+export type CameraRecovery = { uri: string; auto: boolean } | 'empty' | null;
 
-export function markCameraStarted(): void {
+type CameraMarker = {
+  startedAt: number;
+  auto: boolean;
+};
+
+export function markCameraStarted(auto: boolean): void {
   try {
     const marker = new File(Paths.cache, MARKER_NAME);
     marker.create({ overwrite: true });
-    marker.writeSync(JSON.stringify({ startedAt: Date.now() }));
+    marker.writeSync(JSON.stringify({ startedAt: Date.now(), auto }));
   } catch (caught) {
     console.warn('Could not write the camera marker', caught);
   }
@@ -35,9 +40,9 @@ export function findInterruptedCameraPhoto(): CameraRecovery {
       return null;
     }
 
-    const startedAt = readStartedAt(marker);
+    const info = readMarker(marker);
 
-    if (startedAt === null || Date.now() - startedAt > RECOVERY_WINDOW_MS) {
+    if (!info || Date.now() - info.startedAt > RECOVERY_WINDOW_MS) {
       clearCameraMarker();
       return null;
     }
@@ -51,7 +56,7 @@ export function findInterruptedCameraPhoto(): CameraRecovery {
     const newest = folder
       .list()
       .filter((entry): entry is File => entry instanceof File)
-      .filter((file) => file.size > 0 && (file.modificationTime ?? 0) >= startedAt)
+      .filter((file) => file.size > 0 && (file.modificationTime ?? 0) >= info.startedAt)
       .sort((a, b) => (b.modificationTime ?? 0) - (a.modificationTime ?? 0))[0];
 
     if (!newest) {
@@ -59,19 +64,22 @@ export function findInterruptedCameraPhoto(): CameraRecovery {
     }
 
     clearCameraMarker();
-    return { uri: newest.uri };
+    return { uri: newest.uri, auto: info.auto };
   } catch (caught) {
     console.warn('Could not check for an interrupted camera photo', caught);
     return null;
   }
 }
 
-function readStartedAt(marker: File): number | null {
+function readMarker(marker: File): CameraMarker | null {
   try {
-    const parsed = JSON.parse(marker.textSync()) as { startedAt?: unknown };
-    const startedAt = parsed.startedAt;
+    const parsed = JSON.parse(marker.textSync()) as { startedAt?: unknown; auto?: unknown };
 
-    return typeof startedAt === 'number' && Number.isFinite(startedAt) ? startedAt : null;
+    if (typeof parsed.startedAt !== 'number' || !Number.isFinite(parsed.startedAt)) {
+      return null;
+    }
+
+    return { startedAt: parsed.startedAt, auto: parsed.auto === true };
   } catch {
     return null;
   }

@@ -62,12 +62,13 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/models.ts` — OpenRouter model list request and mapping.
 - `src/lib/camera-recovery.ts` — disk recovery for an interrupted camera session.
+- `src/lib/auto-mode.ts` — SecureStore auto-mode flag.
 - `src/lib/jev.ts` — Jev Decisions request and answer mapping.
 - `src/lib/openrouter.ts` — shared HTTP and error layer.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
 - `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`.
+  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`, `ScanModeCard`.
 - `src/theme.ts` — colors, radii, shadow, and display font name.
 - `CHANGELOG.md` — release history.
 
@@ -84,6 +85,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - The reader model list comes from `GET /api/v1/models` and needs no API key.
 - A selected model can still fail routing with a 404 when no provider accepts the request. Show
   OpenRouter's own message; do not hide it behind a generic error.
+- Auto mode is a Settings flag. Camera captures skip the crop screen and answer automatically once
+  OCR is ready; gallery picks stay manual. The Camera app still shows its own confirm screen.
+  Auto mode must not add extra requests when OCR is empty or the capture is cancelled.
 - Settings shows live OpenRouter limits from `GET /api/v1/key`: free-model requests used/remaining,
   the daily reset, the key/budget remaining, and spend today.
 - The free-model daily counter is account-wide and resets at 00:00 UTC. The per-minute limit is
@@ -125,7 +129,12 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   clears the marker. Android can kill the app process while the Camera app is in front, so the
   in-memory pending result alone is not enough. The marker is kept until a photo is recovered or it
   expires; a transient restart behind the camera must not consume it. A restored photo can be
-  uncropped and is announced with a notice; if no photo was saved, the app says so.
+  uncropped and is announced with a notice; if no photo was saved, the app says so. The marker also
+  stores the auto-mode flag so a restored photo keeps auto-answering.
+- Auto mode is read at capture time. The camera call uses `allowsEditing: !autoMode`; the gallery
+  call keeps editing. `useOcrScanner` sets `autoAnswerPending` when OCR finds text, `index.tsx`
+  consumes it once with a ref guard, calls `answer.ask`, and scrolls to the answer. Do not trigger
+  an answer when OCR is empty or the picker was cancelled.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
   model. Do not switch it to chat completions.
 - Reader responses are validated and normalized in `src/lib/mcq.ts`.

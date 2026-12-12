@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LimitsCard } from '@/components/LimitsCard';
 import { ModelsCard } from '@/components/ModelsCard';
+import { ScanModeCard } from '@/components/ScanModeCard';
 import { getApiKey, removeApiKey, saveApiKey } from '@/lib/api-key';
 import { colors, radii } from '@/theme';
 
@@ -208,6 +209,8 @@ export default function SettingsScreen() {
         </View>
 
         <ModelsCard />
+
+        <ScanModeCard />
 
         <View style={styles.card}>
           <LimitsCard reloadToken={keyVersion} />

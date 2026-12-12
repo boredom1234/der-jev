@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -15,14 +15,36 @@ export default function HomeScreen() {
   const scanner = useOcrScanner();
   const answer = useAnswer();
   const resetAnswer = answer.reset;
+  const ask = answer.ask;
+  const autoAnswerPending = scanner.autoAnswerPending;
+  const consumeAutoAnswer = scanner.consumeAutoAnswer;
+  const autoAnswerTriggered = useRef(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
+    autoAnswerTriggered.current = false;
     resetAnswer();
   }, [scanner.imageUri, scanner.text, resetAnswer]);
+
+  useEffect(() => {
+    if (!autoAnswerPending || scanner.status !== 'ready' || !scanner.text) {
+      return;
+    }
+
+    if (autoAnswerTriggered.current) {
+      return;
+    }
+
+    autoAnswerTriggered.current = true;
+    consumeAutoAnswer();
+    void ask(scanner.text);
+    scrollRef.current?.scrollToEnd({ animated: true });
+  }, [autoAnswerPending, scanner.status, scanner.text, consumeAutoAnswer, ask]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
