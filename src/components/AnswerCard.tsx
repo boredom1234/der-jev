@@ -1,19 +1,31 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { QuestionAnswer } from '@/components/QuestionAnswer';
 import type { AnswerPhase, AnswerStatus } from '@/hooks/use-answer';
-import type { McqAnswer } from '@/lib/mcq';
+import type { AnswerOutcome } from '@/lib/mcq';
 import { colors, plurals, radii } from '@/theme';
 
 type Props = {
   status: AnswerStatus;
   phase: AnswerPhase;
-  answers: McqAnswer[];
+  items: AnswerOutcome[];
   error: string | null;
+  retryingIndex: number | null;
   onAsk: () => void;
+  onRetryQuestion: (index: number) => void;
   onOpenSettings: () => void;
 };
 
-export function AnswerCard({ status, phase, answers, error, onAsk, onOpenSettings }: Props) {
+export function AnswerCard({
+  status,
+  phase,
+  items,
+  error,
+  retryingIndex,
+  onAsk,
+  onRetryQuestion,
+  onOpenSettings,
+}: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -23,7 +35,7 @@ export function AnswerCard({ status, phase, answers, error, onAsk, onOpenSetting
         <View style={styles.headerText}>
           <Text style={styles.title}>Answer</Text>
           {status === 'ready' ? (
-            <Text style={styles.meta}>{plurals(answers.length, 'question')}</Text>
+            <Text style={styles.headerMeta}>{plurals(items.length, 'question')}</Text>
           ) : null}
         </View>
         <View style={styles.modelPill}>
@@ -34,9 +46,11 @@ export function AnswerCard({ status, phase, answers, error, onAsk, onOpenSetting
       <AnswerBody
         status={status}
         phase={phase}
-        answers={answers}
+        items={items}
         error={error}
+        retryingIndex={retryingIndex}
         onAsk={onAsk}
+        onRetryQuestion={onRetryQuestion}
         onOpenSettings={onOpenSettings}
       />
 
@@ -45,9 +59,28 @@ export function AnswerCard({ status, phase, answers, error, onAsk, onOpenSetting
   );
 }
 
-type BodyProps = Pick<Props, 'status' | 'phase' | 'answers' | 'error' | 'onAsk' | 'onOpenSettings'>;
+type BodyProps = Pick<
+  Props,
+  | 'status'
+  | 'phase'
+  | 'items'
+  | 'error'
+  | 'retryingIndex'
+  | 'onAsk'
+  | 'onRetryQuestion'
+  | 'onOpenSettings'
+>;
 
-function AnswerBody({ status, phase, answers, error, onAsk, onOpenSettings }: BodyProps) {
+function AnswerBody({
+  status,
+  phase,
+  items,
+  error,
+  retryingIndex,
+  onAsk,
+  onRetryQuestion,
+  onOpenSettings,
+}: BodyProps) {
   if (status === 'loading') {
     return (
       <View style={styles.loadingRow}>
@@ -92,11 +125,18 @@ function AnswerBody({ status, phase, answers, error, onAsk, onOpenSettings }: Bo
     );
   }
 
-  if (status === 'ready' && answers.length > 0) {
+  if (status === 'ready' && items.length > 0) {
     return (
       <View>
-        {answers.map((answer, index) => (
-          <QuestionAnswer key={`${index}-${answer.option.label}`} answer={answer} index={index} />
+        {items.map((item, index) => (
+          <QuestionAnswer
+            key={`${index}-${item.question.prompt}`}
+            item={item}
+            index={index}
+            retrying={retryingIndex === index}
+            retryDisabled={retryingIndex !== null && retryingIndex !== index}
+            onRetry={() => onRetryQuestion(index)}
+          />
         ))}
         <Text style={styles.disclaimer}>
           Jev gives decisions, not explanations. Check before submitting.
@@ -111,56 +151,6 @@ function AnswerBody({ status, phase, answers, error, onAsk, onOpenSettings }: Bo
         A free reader will extract the questions, then Jev will answer them.
       </Text>
       <PrimaryButton label="Answer with Jev" onPress={onAsk} />
-    </View>
-  );
-}
-
-function QuestionAnswer({ answer, index }: { answer: McqAnswer; index: number }) {
-  const percent = answer.confidence === null ? null : Math.round(answer.confidence * 100);
-  const lowConfidence = answer.confidence !== null && answer.confidence < 0.6;
-  const optionText = answer.option.text || `Option ${answer.option.label}`;
-  const confidenceLabel = percent === null ? '' : ` ${percent} percent confidence.`;
-
-  return (
-    <View
-      style={[styles.question, index > 0 && styles.questionDivider]}
-      accessible
-      accessibilityLabel={`Question ${index + 1}. Jev chose option ${answer.option.label}: ${optionText}.${confidenceLabel}`}
-    >
-      <Text style={styles.questionIndex}>Q{index + 1}</Text>
-      <Text style={styles.questionPrompt} numberOfLines={2}>
-        {answer.question.prompt}
-      </Text>
-
-      <View style={styles.answerRow}>
-        <View style={styles.answerBadge}>
-          <Text
-            style={[
-              styles.answerLetter,
-              answer.option.label.length > 1 && styles.answerLetterSmall,
-            ]}
-          >
-            {answer.option.label}
-          </Text>
-        </View>
-        <View style={styles.answerCopy}>
-          <Text style={styles.answerLabel}>Jev chose option {answer.option.label}</Text>
-          <Text style={styles.answerText}>{optionText}</Text>
-        </View>
-      </View>
-
-      {percent === null ? null : (
-        <Text style={[styles.confidence, lowConfidence && styles.confidenceLow]}>
-          {percent}% confidence
-        </Text>
-      )}
-
-      {lowConfidence ? (
-        <View style={styles.warning}>
-          <Ionicons name="alert-circle-outline" size={14} color={colors.accentInk} />
-          <Text style={styles.warningText}>Low confidence — double-check this answer.</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -222,7 +212,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.2,
   },
-  meta: {
+  headerMeta: {
     marginTop: 1,
     color: colors.muted,
     fontSize: 10.5,
@@ -290,87 +280,6 @@ const styles = StyleSheet.create({
     color: colors.accentInk,
     fontSize: 12.5,
     fontWeight: '600',
-  },
-  question: {
-    paddingTop: 2,
-  },
-  questionDivider: {
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  questionIndex: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-  },
-  questionPrompt: {
-    marginTop: 4,
-    color: colors.body,
-    fontSize: 13.5,
-    lineHeight: 19,
-  },
-  answerRow: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  answerBadge: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accentSoft,
-  },
-  answerLetter: {
-    color: colors.accent,
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  answerLetterSmall: {
-    fontSize: 15,
-  },
-  answerCopy: {
-    flex: 1,
-  },
-  answerLabel: {
-    color: colors.muted,
-    fontSize: 10.5,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  answerText: {
-    marginTop: 3,
-    color: colors.ink,
-    fontSize: 15.5,
-    lineHeight: 21,
-    fontWeight: '600',
-  },
-  confidence: {
-    marginTop: 8,
-    color: colors.muted,
-    fontSize: 11.5,
-    fontWeight: '500',
-  },
-  confidenceLow: {
-    color: colors.accentInk,
-  },
-  warning: {
-    marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  warningText: {
-    flex: 1,
-    color: colors.accentInk,
-    fontSize: 11.5,
-    lineHeight: 16,
   },
   disclaimer: {
     marginTop: 14,

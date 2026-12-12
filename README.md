@@ -75,8 +75,12 @@ The app therefore uses two stages:
 2. Jev 1.14 receives one `choice` question per extracted MCQ and returns the chosen option and
    confidence.
 
-The app renders every question with the chosen option and confidence. Jev does not explain its
-answer; the card shows a "check before submitting" note.
+The app renders every question with Jev's chosen option and the probability it assigns to every
+option. The chosen option is marked and highlighted; the other options show their percentages so you
+can see how close the decision was. Each question has its own **Retry** action, which re-asks Jev for
+that question only and reuses the extracted text. The option rows are display-only; they do not
+change Jev's answer. Jev does not explain its answer; the card shows a "check before submitting"
+note.
 
 Only the recognized text is sent, never the image. The free reader has request caps: 20/minute and
 50/day, or 1,000/day after about 10 credits purchased. If the cap is hit, the app shows an error.
@@ -92,6 +96,7 @@ OpenRouter account.
 ### Limitations
 
 - Multiple questions per image are supported, up to ten.
+- If one question fails, the others stay visible; retry the failed question individually.
 - The reader works from OCR text only. Radio buttons and layout that OCR drops cannot be recovered.
 - The free reader is rate-limited and may occasionally return malformed JSON; retry in that case.
 - The Decisions endpoint is alpha and may change; the model is pinned to `typesafe/jev-1.14`.

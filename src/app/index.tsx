@@ -61,9 +61,11 @@ export default function HomeScreen() {
             <AnswerCard
               status={answer.status}
               phase={answer.phase}
-              answers={answer.answers}
+              items={answer.items}
               error={answer.error}
+              retryingIndex={answer.retryingIndex}
               onAsk={() => void answer.ask(scanner.text)}
+              onRetryQuestion={(index) => void answer.retryQuestion(index)}
               onOpenSettings={() => router.push('/settings')}
             />
           ) : null}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApiKey } from '@/lib/api-key';
-import { answerQuestions } from '@/lib/jev';
-import type { McqAnswer, McqQuestion } from '@/lib/mcq';
+import { answerQuestion, answerQuestions } from '@/lib/jev';
+import type { AnswerOutcome, McqQuestion } from '@/lib/mcq';
 import { OpenRouterRequestError } from '@/lib/openrouter';
 import { extractMcqs } from '@/lib/reader';
 
@@ -9,6 +9,7 @@ export type AnswerStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error' | 'm
 export type AnswerPhase = 'reading' | 'answering';
 
 const REQUEST_TIMEOUT_MS = 60_000;
+const RETRY_TIMEOUT_MS = 30_000;
 
 function isAbortError(error: unknown): boolean {
   return (
@@ -39,22 +40,37 @@ function describeAnswerError(error: unknown, timedOut: boolean): string {
 export function useAnswer() {
   const [status, setStatus] = useState<AnswerStatus>('idle');
   const [phase, setPhase] = useState<AnswerPhase>('reading');
-  const [answers, setAnswers] = useState<McqAnswer[]>([]);
+  const [items, setItems] = useState<AnswerOutcome[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [retryingIndex, setRetryingIndex] = useState<number | null>(null);
 
   const requestId = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const extraction = useRef<{ text: string; questions: McqQuestion[] } | null>(null);
 
+  const retryId = useRef(0);
+  const retryController = useRef<AbortController | null>(null);
+  const retryTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryInFlight = useRef(false);
+
   const cancel = useCallback(() => {
     requestId.current += 1;
+    retryId.current += 1;
     controller.current?.abort();
     controller.current = null;
+    retryController.current?.abort();
+    retryController.current = null;
+    retryInFlight.current = false;
 
     if (timeout.current) {
       clearTimeout(timeout.current);
       timeout.current = null;
+    }
+
+    if (retryTimeout.current) {
+      clearTimeout(retryTimeout.current);
+      retryTimeout.current = null;
     }
   }, []);
 
@@ -63,8 +79,9 @@ export function useAnswer() {
     extraction.current = null;
     setStatus('idle');
     setPhase('reading');
-    setAnswers([]);
+    setItems([]);
     setError(null);
+    setRetryingIndex(null);
   }, [cancel]);
 
   useEffect(() => {
@@ -84,8 +101,9 @@ export function useAnswer() {
       const id = requestId.current;
       setStatus('loading');
       setPhase('reading');
-      setAnswers([]);
+      setItems([]);
       setError(null);
+      setRetryingIndex(null);
 
       let apiKey: string | null = null;
 
@@ -135,13 +153,13 @@ export function useAnswer() {
 
         setPhase('answering');
 
-        const result = await answerQuestions(apiKey, questions, nextController.signal);
+        const outcomes = await answerQuestions(apiKey, questions, nextController.signal);
 
         if (requestId.current !== id) {
           return;
         }
 
-        setAnswers(result);
+        setItems(outcomes);
         setStatus('ready');
       } catch (caught) {
         if (requestId.current !== id) {
@@ -168,5 +186,105 @@ export function useAnswer() {
     [cancel]
   );
 
-  return { status, phase, answers, error, ask, reset };
+  const retryQuestion = useCallback(
+    async (index: number) => {
+      if (status !== 'ready' || retryingIndex !== null || retryInFlight.current) {
+        return;
+      }
+
+      const item = items[index];
+
+      if (!item) {
+        return;
+      }
+
+      retryInFlight.current = true;
+      const id = ++retryId.current;
+      setRetryingIndex(index);
+      setItems((current) =>
+        current.map((entry, itemIndex) =>
+          itemIndex === index ? { ...entry, error: null } : entry
+        )
+      );
+
+      const nextController = new AbortController();
+      retryController.current = nextController;
+
+      let timedOut = false;
+      retryTimeout.current = setTimeout(() => {
+        timedOut = true;
+        nextController.abort();
+      }, RETRY_TIMEOUT_MS);
+
+      try {
+        let apiKey: string | null = null;
+
+        try {
+          apiKey = await getApiKey();
+        } catch (caught) {
+          console.warn('Could not read the saved API key', caught);
+        }
+
+        if (retryId.current !== id) {
+          return;
+        }
+
+        if (!apiKey) {
+          setStatus('missing-key');
+          return;
+        }
+
+        const outcome = await answerQuestion(apiKey, item.question, nextController.signal);
+
+        if (retryId.current !== id) {
+          return;
+        }
+
+        setItems((current) =>
+          current.map((entry, itemIndex) =>
+            itemIndex === index
+              ? {
+                  ...entry,
+                  answer: outcome.answer ?? entry.answer,
+                  error: outcome.error,
+                }
+              : entry
+          )
+        );
+      } catch (caught) {
+        if (retryId.current !== id) {
+          return;
+        }
+
+        if (!timedOut && isAbortError(caught)) {
+          return;
+        }
+
+        const message = describeAnswerError(caught, timedOut);
+        setItems((current) =>
+          current.map((entry, itemIndex) =>
+            itemIndex === index ? { ...entry, error: message } : entry
+          )
+        );
+      } finally {
+        if (retryTimeout.current) {
+          clearTimeout(retryTimeout.current);
+          retryTimeout.current = null;
+        }
+
+        if (retryController.current === nextController) {
+          retryController.current = null;
+        }
+
+        retryInFlight.current = false;
+
+        if (retryId.current === id) {
+          setRetryingIndex(null);
+        }
+      }
+    },
+    [items, retryingIndex, status]
+  );
+
+  return { status, phase, items, error, retryingIndex, ask, retryQuestion, reset };
 }

@@ -1,4 +1,4 @@
-import type { McqAnswer, McqQuestion } from '@/lib/mcq';
+import type { AnswerOutcome, McqQuestion } from '@/lib/mcq';
 import { OpenRouterRequestError, postOpenRouter } from '@/lib/openrouter';
 
 export const JEV_MODEL = 'typesafe/jev-1.14';
@@ -21,6 +21,7 @@ type JevAnswer = {
   type: string;
   choice?: string;
   confidence?: number;
+  probabilities?: Record<string, number>;
 };
 
 type JevResponse = {
@@ -63,7 +64,7 @@ export async function answerQuestions(
   apiKey: string,
   questions: McqQuestion[],
   signal: AbortSignal
-): Promise<McqAnswer[]> {
+): Promise<AnswerOutcome[]> {
   const response = await postOpenRouter<JevResponse>(
     JEV_URL,
     apiKey,
@@ -75,37 +76,87 @@ export async function answerQuestions(
     throw new OpenRouterRequestError('Jev returned an unexpected response.');
   }
 
-  return questions.map((question, index) => {
-    const answer = response.answers?.[`q${index + 1}`];
+  return questions.map((question, index) =>
+    readAnswer(question, response.answers?.[`q${index + 1}`])
+  );
+}
 
-    if (!answer) {
-      throw new OpenRouterRequestError(`Jev did not answer question ${index + 1}.`);
+export async function answerQuestion(
+  apiKey: string,
+  question: McqQuestion,
+  signal: AbortSignal
+): Promise<AnswerOutcome> {
+  const outcomes = await answerQuestions(apiKey, [question], signal);
+
+  return (
+    outcomes[0] ?? {
+      question,
+      answer: null,
+      error: 'Jev did not return an answer.',
     }
+  );
+}
 
-    if (answer.type === 'refusal') {
-      throw new OpenRouterRequestError(`Jev declined to answer question ${index + 1}.`);
+function readAnswer(question: McqQuestion, answer: JevAnswer | undefined): AnswerOutcome {
+  if (!answer) {
+    return { question, answer: null, error: 'Jev did not answer this question.' };
+  }
+
+  if (answer.type === 'refusal') {
+    return { question, answer: null, error: 'Jev declined to answer this question.' };
+  }
+
+  if (answer.type !== 'choice' || typeof answer.choice !== 'string') {
+    return { question, answer: null, error: 'Jev returned an unexpected answer.' };
+  }
+
+  const label = answer.choice.trim().toUpperCase();
+  const option = question.options.find((item) => item.label.toUpperCase() === label);
+
+  if (!option) {
+    return {
+      question,
+      answer: null,
+      error: 'Jev returned an option that was not in the question.',
+    };
+  }
+
+  const confidence =
+    typeof answer.confidence === 'number' && Number.isFinite(answer.confidence)
+      ? answer.confidence
+      : null;
+
+  return {
+    question,
+    answer: {
+      option,
+      confidence,
+      probabilities: readProbabilities(question, answer.probabilities),
+    },
+    error: null,
+  };
+}
+
+function readProbabilities(
+  question: McqQuestion,
+  raw: Record<string, number> | undefined
+): Record<string, number> {
+  if (!raw) {
+    return {};
+  }
+
+  const entries: [string, number][] = [];
+
+  for (const option of question.options) {
+    const key = Object.keys(raw).find(
+      (candidate) => candidate.toUpperCase() === option.label.toUpperCase()
+    );
+    const value = key ? raw[key] : undefined;
+
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      entries.push([option.label, value]);
     }
+  }
 
-    if (answer.type !== 'choice' || typeof answer.choice !== 'string') {
-      throw new OpenRouterRequestError(
-        `Jev returned an unexpected answer for question ${index + 1}.`
-      );
-    }
-
-    const label = answer.choice.trim().toUpperCase();
-    const option = question.options.find((item) => item.label.toUpperCase() === label);
-
-    if (!option) {
-      throw new OpenRouterRequestError(
-        `Jev returned an option that was not in question ${index + 1}.`
-      );
-    }
-
-    const confidence =
-      typeof answer.confidence === 'number' && Number.isFinite(answer.confidence)
-        ? answer.confidence
-        : null;
-
-    return { question, option, confidence };
-  });
+  return Object.fromEntries(entries);
 }

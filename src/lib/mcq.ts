@@ -9,9 +9,15 @@ export type McqQuestion = {
 };
 
 export type McqAnswer = {
-  question: McqQuestion;
   option: McqOption;
   confidence: number | null;
+  probabilities: Record<string, number>;
+};
+
+export type AnswerOutcome = {
+  question: McqQuestion;
+  answer: McqAnswer | null;
+  error: string | null;
 };
 
 const MAX_QUESTIONS = 10;
