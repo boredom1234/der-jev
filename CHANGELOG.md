@@ -3,6 +3,22 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.4.0] - 2026-12-12
+
+### Added
+
+- Live OpenRouter limits card in Settings:
+  - free-model requests used, limit, and remaining for the current UTC day,
+  - daily reset time and 20 requests/minute note,
+  - key/budget remaining and spend today when available,
+  - link to the OpenRouter account balance page.
+- 429 errors now include the remaining count and reset time when OpenRouter provides them.
+
+### Changed
+
+- Moved the free-reader limit note from Models to the Limits card.
+- Bumped the app to 1.4.0 (versionCode 8).
+
 ## [1.3.1] - 2026-12-12
 
 ### Changed

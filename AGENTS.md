@@ -72,6 +72,12 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - Jev returns a choice and probabilities, not prose. Do not claim it explains its answers.
 - The free reader is rate-limited: 20 requests/minute, 50/day, or 1,000/day with about 10 credits
   purchased.
+- Settings shows live OpenRouter limits from `GET /api/v1/key`: free-model requests used/remaining,
+  the daily reset, the key/budget remaining, and spend today.
+- The free-model daily counter is account-wide and resets at 00:00 UTC. The per-minute limit is
+  only reported by OpenRouter on a 429.
+- The account credit balance needs a management key. Do not put a management key in the app; link
+  to the OpenRouter dashboard instead.
 - Do not add fake controls or placeholder UI.
 
 ## Code rules

@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LimitsCard } from '@/components/LimitsCard';
 import { getApiKey, removeApiKey, saveApiKey } from '@/lib/api-key';
 import { JEV_MODEL } from '@/lib/jev';
 import { READER_MODEL } from '@/lib/reader';
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
   const [saving, setSaving] = useState(false);
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [keyVersion, setKeyVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +66,7 @@ export default function SettingsScreen() {
     try {
       await saveApiKey(key);
       setHasSavedKey(true);
+      setKeyVersion((current) => current + 1);
       setInput('');
       setVisible(false);
     } catch {
@@ -77,6 +80,7 @@ export default function SettingsScreen() {
     try {
       await removeApiKey();
       setHasSavedKey(false);
+      setKeyVersion((current) => current + 1);
       setError(null);
     } catch {
       setError('Could not remove the key on this device.');
@@ -214,9 +218,10 @@ export default function SettingsScreen() {
             <Text style={styles.infoLabel}>Decider</Text>
             <Text style={styles.infoValue}>{JEV_MODEL}</Text>
           </View>
-          <Text style={styles.cardNote}>
-            Free reader: 20 requests/min; 50/day, or 1,000/day after about 10 credits purchased.
-          </Text>
+        </View>
+
+        <View style={styles.card}>
+          <LimitsCard reloadToken={keyVersion} />
         </View>
 
         <View style={styles.card}>
@@ -289,12 +294,6 @@ const styles = StyleSheet.create({
     color: colors.body,
     fontSize: 13,
     lineHeight: 19,
-  },
-  cardNote: {
-    marginTop: 10,
-    color: colors.faint,
-    fontSize: 11.5,
-    lineHeight: 17,
   },
   loading: {
     marginTop: 14,

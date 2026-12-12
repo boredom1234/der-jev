@@ -12,6 +12,7 @@ and Jev 1.14 chooses answers through OpenRouter.
 - Manual crop before OCR.
 - Multiple-choice question extraction with a free text reader.
 - Jev 1.14 answers with per-option probabilities and per-question retry.
+- Live OpenRouter limits in Settings: free-model remaining, key budget, and reset time.
 - API key stored with Expo SecureStore.
 - Android-only dark UI.
 
@@ -72,7 +73,7 @@ before distributing the app.
 - `src/lib/api-key.ts` — encrypted OpenRouter key storage.
 - `src/components/` — `BrandBar`, `ScriptSelector`, `ScanSheet`, `ResultSection`, `AnswerCard`,
   `QuestionAnswer`, `ActionBar`.
-- `src/app/settings.tsx` — API key setup, model info, and privacy notes.
+- `src/app/settings.tsx` — API key setup, model info, live limits, and privacy notes.
 - `src/theme.ts` — colors, radii, the floating shadow, and the display font name.
 
 Every picked image is normalized to a resized JPEG with `expo-image-manipulator` before it is
@@ -115,7 +116,8 @@ note.
 
 Only the scanned text is sent, never the image. The free reader has request caps: 20/minute and
 50/day, or 1,000/day after about 10 credits purchased. If the cap is hit, the app shows an error.
-The scanned text must contain the option lines; clicked photos with unreadable OCR remain limited.
+Settings shows the live remaining daily count and the current key budget. The scanned text must
+contain the option lines; clicked photos with unreadable OCR remain limited.
 
 ### API key
 
