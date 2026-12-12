@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, type ComponentRef } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -20,6 +20,24 @@ export default function HomeScreen() {
   const consumeAutoAnswer = scanner.consumeAutoAnswer;
   const autoAnswerTriggered = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const answerRef = useRef<ComponentRef<typeof View>>(null);
+
+  const scrollToAnswer = useCallback(() => {
+    const target = answerRef.current;
+    const scroll = scrollRef.current;
+
+    if (!target || !scroll) {
+      return;
+    }
+
+    target.measureLayout(
+      scroll,
+      (_x, y) => {
+        scroll.scrollTo({ y: Math.max(0, y - 12), animated: true });
+      },
+      () => undefined
+    );
+  }, []);
 
   useEffect(() => {
     autoAnswerTriggered.current = false;
@@ -38,8 +56,8 @@ export default function HomeScreen() {
     autoAnswerTriggered.current = true;
     consumeAutoAnswer();
     void ask(scanner.text);
-    scrollRef.current?.scrollToEnd({ animated: true });
-  }, [autoAnswerPending, scanner.status, scanner.text, consumeAutoAnswer, ask]);
+    scrollToAnswer();
+  }, [autoAnswerPending, scanner.status, scanner.text, consumeAutoAnswer, ask, scrollToAnswer]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -74,16 +92,18 @@ export default function HomeScreen() {
           onRetry={scanner.retry}
         >
           {scanner.status === 'ready' ? (
-            <AnswerCard
-              status={answer.status}
-              phase={answer.phase}
-              items={answer.items}
-              error={answer.error}
-              retryingIndex={answer.retryingIndex}
-              onAsk={() => void answer.ask(scanner.text)}
-              onRetryQuestion={(index) => void answer.retryQuestion(index)}
-              onOpenSettings={() => router.push('/settings')}
-            />
+            <View ref={answerRef} collapsable={false}>
+              <AnswerCard
+                status={answer.status}
+                phase={answer.phase}
+                items={answer.items}
+                error={answer.error}
+                retryingIndex={answer.retryingIndex}
+                onAsk={() => void answer.ask(scanner.text)}
+                onRetryQuestion={(index) => void answer.retryQuestion(index)}
+                onOpenSettings={() => router.push('/settings')}
+              />
+            </View>
           ) : null}
         </ScanSheet>
 
