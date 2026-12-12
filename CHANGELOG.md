@@ -3,6 +3,17 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.7.2] - 2026-12-13
+
+### Added
+
+- Reader and decider durations in the Answer card. The reader time appears while Jev is answering,
+  and a successful per-question retry shows its own Jev duration.
+
+### Changed
+
+- Bumped the app to 1.7.2 (versionCode 15).
+
 ## [1.7.1] - 2026-12-13
 
 ### Added
