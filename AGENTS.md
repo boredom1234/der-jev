@@ -16,6 +16,8 @@ OpenRouter.
 - `expo-image-manipulator` for JPEG normalization.
 - `expo-image-picker` for camera/gallery and the manual crop screen.
 - `expo-file-system` for the camera recovery marker and cache scan.
+- `expo-constants` for the app version and build shown in the About card. `expo-constants` and
+  `expo-linking` are required peers of `expo-router`; do not remove them as unused.
 
 ## Do not trust training data for Expo
 
@@ -52,13 +54,14 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Project layout
 
-- `src/app/index.tsx` — home screen, auto-answer trigger, and scroll to the answer card.
-- `src/app/settings.tsx` — API key, models, scanning, and privacy settings.
+- `src/app/index.tsx` — home screen, auto-answer trigger, scroll to the answer card, and
+  screen-reader announcements for answer states.
+- `src/app/settings.tsx` — API key, models, scanning, limits, privacy, and About/version.
 - `src/app/reader-model.tsx` — reader model picker with search and sorting.
 - `src/app/_layout.tsx` — root layout, font loading, status bar.
 - `src/hooks/use-ocr-scanner.ts` — camera/gallery, conditional crop, auto mode, image
   normalization, ML Kit OCR.
-- `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout.
+- `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout, and per-call timings.
 - `src/lib/reader.ts` — reader request, default model, and JSON validation.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/models.ts` — OpenRouter model list request and mapping.
@@ -69,8 +72,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
 - `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`, `ScanModeCard`.
-- `src/theme.ts` — colors, radii, shadow, and display font name.
+  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`, `ScanModeCard`, `AboutCard`.
+- `src/theme.ts` — colors, radii, shadow, display font, and shared `plurals`/`formatDuration`
+  helpers.
 - `CHANGELOG.md` — release history.
 
 ## Product rules
@@ -90,11 +94,18 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   OCR is ready; gallery picks stay manual. The Camera app still shows its own confirm screen.
   Auto mode must not add extra requests when OCR is empty or the capture is cancelled.
 - Settings shows live OpenRouter limits from `GET /api/v1/key`: free-model requests used/remaining,
-  the daily reset, the key/budget remaining, and spend today.
+  the daily reset, the key/budget remaining, and spend today. The card refreshes when Settings gains
+  focus and when the app resumes, so returning from the OpenRouter dashboard updates it.
+- Answer timings are client-side wall-clock durations around the awaited reader and decider calls.
+  Show a duration only when that call resolves; a cached reader call has no reader duration. Do not
+  present these numbers as server-reported latency.
 - The free-model daily counter is account-wide and resets at 00:00 UTC. The per-minute limit is
   only reported by OpenRouter on a 429.
 - The account credit balance needs a management key. Do not put a management key in the app; link
   to the OpenRouter dashboard instead.
+- Announce answer states (ready, empty, error, missing key) with `AccessibilityInfo` for screen
+  readers. Text buttons use `minHeight` so they grow with font scale; compact fixed-height badges
+  cap at `maxFontSizeMultiplier={1.3}`.
 - Do not add fake controls or placeholder UI.
 
 ## Code rules
@@ -122,7 +133,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - The picker requests `GET /api/v1/models` with `supported_parameters=structured_outputs`,
   `endpoints=/api/v1/chat/completions`, `output_modalities=text`, server-side `sort`/`q`, and
   60-row offsets. Mixed-output models still pass the modality filter, so the client keeps only
-  `output_modalities === ['text']`.
+  `output_modalities === ['text']`. Fastest maps to `latency-low-to-high`; Free maps to throughput
+  with `max_price=0`. Pagination keeps loading when `total_count` is absent and a full 60-row page
+  comes back.
 - The extraction cache is keyed by reader model and scanned text, so changing the model re-reads
   the same scan.
 - The camera writes to `<cache>/ImagePicker/`. Before launching it, the app writes a
@@ -141,16 +154,22 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   model. Do not switch it to chat completions.
 - Reader responses are validated and normalized in `src/lib/mcq.ts`.
 - A failed question should not hide the other answers. Retry only the affected question.
+- Answer timings use `performance.now()` around the awaited reader/decider calls. Retry timings are
+  keyed by question index and cleared when that retry starts; they are set only when an answer
+  returns.
 
 ## Release build rules
 
 - Keep `android.enableMinifyInReleaseBuilds` set to `false` in `app.json` through
   `expo-build-properties`. R8 breaks ML Kit image loading in this setup (`ERR_IMAGE`).
 - Bump `version` in `app.json` and `package.json`, and `android.versionCode` in `app.json`.
+- Bump before running `expo prebuild`, so the generated Android project carries the new version.
 - Update `CHANGELOG.md` for user-visible changes.
 - `android/` is generated. Do not edit it by hand; configure native behavior in `app.json`.
 - The current release build uses the Expo template debug signing key for local sideloading. Use a
   real keystore before distributing the app.
+- GitHub releases use the `vX.Y.Z` tag and the `vX.Y.Z - Testing build` title, marked as a
+  pre-release, with the arm64 APK attached as `DerJev-X.Y.Z-s24-arm64.apk`.
 
 ## Git
 
