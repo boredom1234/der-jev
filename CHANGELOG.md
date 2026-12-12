@@ -3,6 +3,26 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.7.1] - 2026-12-13
+
+### Added
+
+- About card in Settings with the app version and build number.
+- Screen readers now announce when answers, empty results, errors, or a missing key appear.
+
+### Changed
+
+- The Limits card refreshes when Settings gains focus and when the app returns from the OpenRouter
+  dashboard or another app.
+- The reader model list sorts Fastest by latency, and keeps loading past the first page when
+  OpenRouter omits the total count.
+
+### Fixed
+
+- Primary buttons grow with large system font sizes instead of clipping, and compact badges keep
+  their layout.
+- Bumped the app to 1.7.1 (versionCode 14).
+
 ## [1.7.0] - 2026-12-12
 
 ### Added
