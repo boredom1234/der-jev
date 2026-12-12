@@ -3,6 +3,15 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.4.1] - 2026-12-12
+
+### Fixed
+
+- A photo taken with the camera could be lost when Android closed the app while the Camera app was
+  open, dropping you back on the home screen instead of the crop screen. The app now recovers the
+  pending photo when it returns to the foreground.
+- Bumped the app to 1.4.1 (versionCode 9).
+
 ## [1.4.0] - 2026-12-12
 
 ### Added

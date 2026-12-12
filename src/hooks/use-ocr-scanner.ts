@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, AppState, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { getAvailableLanguages, recognizeText, type DetectorType } from 'rn-mlkit-ocr';
@@ -38,6 +38,9 @@ export function useOcrScanner() {
   const [availableScripts, setAvailableScripts] = useState<Script[]>(['latin', 'devanagari']);
 
   const requestId = useRef(0);
+  const presentedUri = useRef<string | null>(null);
+  const pickerInFlight = useRef(false);
+  const recovering = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -117,6 +120,7 @@ export function useOcrScanner() {
     async (uri: string, width?: number) => {
       const id = ++requestId.current;
 
+      presentedUri.current = uri;
       setImageUri(uri);
       setOcrUri(null);
       setText('');
@@ -135,6 +139,75 @@ export function useOcrScanner() {
     [prepareImage, read, script]
   );
 
+  const applyPickerResult = useCallback(
+    (result: ImagePicker.ImagePickerResult) => {
+      const asset = result.canceled ? null : result.assets[0];
+
+      if (asset) {
+        void applyAsset(asset.uri, asset.width);
+      }
+    },
+    [applyAsset]
+  );
+
+  const recoverPendingPhoto = useCallback(async () => {
+    if (pickerInFlight.current || recovering.current) {
+      return;
+    }
+
+    recovering.current = true;
+
+    try {
+      const result = await ImagePicker.getPendingResultAsync();
+
+      if (!result) {
+        return;
+      }
+
+      if ('code' in result) {
+        console.warn('Could not recover the last photo', result.message);
+
+        if (!presentedUri.current) {
+          setError("The last photo couldn't be recovered. Take it again.");
+          setStatus('error');
+        }
+
+        return;
+      }
+
+      const asset = result.canceled ? null : result.assets[0];
+
+      // Expo keeps the last successful pick cached, so skip a photo already on screen.
+      if (!asset || asset.uri === presentedUri.current) {
+        return;
+      }
+
+      await applyAsset(asset.uri, asset.width);
+    } catch (caught) {
+      console.warn('Could not read the pending photo result', caught);
+    } finally {
+      recovering.current = false;
+    }
+  }, [applyAsset]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void recoverPendingPhoto();
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [recoverPendingPhoto]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') {
+        void recoverPendingPhoto();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [recoverPendingPhoto]);
+
   const scanWithCamera = useCallback(async () => {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -151,33 +224,33 @@ export function useOcrScanner() {
         return;
       }
 
-      const result = await ImagePicker.launchCameraAsync(pickerOptions);
+      pickerInFlight.current = true;
 
-      const asset = result.canceled ? null : result.assets[0];
-
-      if (asset) {
-        applyAsset(asset.uri, asset.width);
+      try {
+        applyPickerResult(await ImagePicker.launchCameraAsync(pickerOptions));
+      } finally {
+        pickerInFlight.current = false;
       }
     } catch (caught) {
       console.warn('Camera failed', caught);
       Alert.alert('Camera unavailable', 'The camera could not be opened. Please try again.');
     }
-  }, [applyAsset]);
+  }, [applyPickerResult]);
 
   const pickFromLibrary = useCallback(async () => {
     try {
-      const result = await ImagePicker.launchImageLibraryAsync(pickerOptions);
+      pickerInFlight.current = true;
 
-      const asset = result.canceled ? null : result.assets[0];
-
-      if (asset) {
-        applyAsset(asset.uri, asset.width);
+      try {
+        applyPickerResult(await ImagePicker.launchImageLibraryAsync(pickerOptions));
+      } finally {
+        pickerInFlight.current = false;
       }
     } catch (caught) {
       console.warn('Image picker failed', caught);
       Alert.alert('Photos unavailable', 'Your photo library could not be opened. Please try again.');
     }
-  }, [applyAsset]);
+  }, [applyPickerResult]);
 
   const selectScript = useCallback(
     (next: Script) => {
@@ -202,6 +275,7 @@ export function useOcrScanner() {
 
   const clear = useCallback(() => {
     requestId.current += 1;
+    presentedUri.current = null;
     setImageUri(null);
     setOcrUri(null);
     setText('');
