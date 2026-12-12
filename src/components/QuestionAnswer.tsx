@@ -65,7 +65,9 @@ export function QuestionAnswer({ item, index, retrying, retryDisabled, onRetry }
               >
                 <View style={styles.optionHeader}>
                   <View style={styles.optionLabelBadge}>
-                    <Text style={styles.optionLabel}>{option.label}</Text>
+                    <Text style={styles.optionLabel} maxFontSizeMultiplier={1.3}>
+                      {option.label}
+                    </Text>
                   </View>
                   {isChosen ? <Text style={styles.jevBadge}>Jev</Text> : null}
                   {optionPercent === null ? null : (

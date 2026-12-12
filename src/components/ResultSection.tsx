@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   copy: {
-    height: 34,
+    minHeight: 34,
     paddingHorizontal: 12,
     borderRadius: radii.pill,
     borderWidth: 1,

@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import {
+  ActivityIndicator,
+  AppState,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { getApiKey } from '@/lib/api-key';
 import {
   formatClock,
@@ -10,10 +19,6 @@ import {
   type OpenRouterLimits,
 } from '@/lib/openrouter';
 import { colors, radii } from '@/theme';
-
-type Props = {
-  reloadToken: number;
-};
 
 type LimitsStatus = 'loading' | 'ready' | 'error' | 'no-key';
 
@@ -40,7 +45,7 @@ function formatUsd(value: number): string {
   return `$${Math.max(0, value).toFixed(2)}`;
 }
 
-export function LimitsCard({ reloadToken }: Props) {
+export function LimitsCard() {
   const [status, setStatus] = useState<LimitsStatus>('loading');
   const [limits, setLimits] = useState<OpenRouterLimits | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,13 +129,25 @@ export function LimitsCard({ reloadToken }: Props) {
     }
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void load();
-    }, 0);
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(() => {
+        void load();
+      }, 0);
 
-    return () => clearTimeout(timer);
-  }, [load, reloadToken]);
+      // Refresh after returning from the OpenRouter dashboard or any app switch.
+      const subscription = AppState.addEventListener('change', (next) => {
+        if (next === 'active') {
+          void load();
+        }
+      });
+
+      return () => {
+        clearTimeout(timer);
+        subscription.remove();
+      };
+    }, [load])
+  );
 
   useEffect(() => {
     return () => {

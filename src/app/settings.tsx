@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AboutCard } from '@/components/AboutCard';
 import { LimitsCard } from '@/components/LimitsCard';
 import { ModelsCard } from '@/components/ModelsCard';
 import { ScanModeCard } from '@/components/ScanModeCard';
@@ -213,7 +214,7 @@ export default function SettingsScreen() {
         <ScanModeCard />
 
         <View style={styles.card}>
-          <LimitsCard reloadToken={keyVersion} />
+          <LimitsCard key={keyVersion} />
         </View>
 
         <View style={styles.card}>
@@ -225,6 +226,8 @@ export default function SettingsScreen() {
             encrypted on this device and is not sent anywhere else.
           </Text>
         </View>
+
+        <AboutCard />
       </ScrollView>
     </SafeAreaView>
   );
@@ -345,7 +348,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   save: {
-    height: 46,
+    minHeight: 46,
     marginTop: 12,
     borderRadius: radii.pill,
     alignItems: 'center',

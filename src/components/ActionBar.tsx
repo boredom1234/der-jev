@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   },
   primary: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.pill,
     backgroundColor: colors.accent,
     flexDirection: 'row',

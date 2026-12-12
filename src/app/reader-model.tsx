@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   chip: {
-    height: 32,
+    minHeight: 32,
     paddingHorizontal: 14,
     borderRadius: radii.pill,
     alignItems: 'center',

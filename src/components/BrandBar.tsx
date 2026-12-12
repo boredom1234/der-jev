@@ -17,7 +17,9 @@ export function BrandBar({ onOpenSettings }: Props) {
       <View style={styles.actions}>
         <View style={styles.badge}>
           <View style={styles.dot} />
-          <Text style={styles.badgeText}>OCR on-device</Text>
+          <Text style={styles.badgeText} maxFontSizeMultiplier={1.3}>
+            OCR on-device
+          </Text>
         </View>
 
         <Pressable

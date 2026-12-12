@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type ComponentRef } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionBar } from '@/components/ActionBar';
 import { AnswerCard } from '@/components/AnswerCard';
@@ -9,7 +9,7 @@ import { BrandBar } from '@/components/BrandBar';
 import { ScanSheet } from '@/components/ScanSheet';
 import { useAnswer } from '@/hooks/use-answer';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, plurals } from '@/theme';
 
 export default function HomeScreen() {
   const scanner = useOcrScanner();
@@ -21,6 +21,7 @@ export default function HomeScreen() {
   const autoAnswerTriggered = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const answerRef = useRef<ComponentRef<typeof View>>(null);
+  const previousAnswerStatus = useRef(answer.status);
 
   const scrollToAnswer = useCallback(() => {
     const target = answerRef.current;
@@ -58,6 +59,38 @@ export default function HomeScreen() {
     void ask(scanner.text);
     scrollToAnswer();
   }, [autoAnswerPending, scanner.status, scanner.text, consumeAutoAnswer, ask, scrollToAnswer]);
+
+  useEffect(() => {
+    const previous = previousAnswerStatus.current;
+    previousAnswerStatus.current = answer.status;
+
+    if (previous === answer.status) {
+      return;
+    }
+
+    if (answer.status === 'ready') {
+      AccessibilityInfo.announceForAccessibility(
+        `Answers ready for ${plurals(answer.items.length, 'question')}.`
+      );
+      return;
+    }
+
+    if (answer.status === 'empty') {
+      AccessibilityInfo.announceForAccessibility('No multiple-choice questions found.');
+      return;
+    }
+
+    if (answer.status === 'error') {
+      AccessibilityInfo.announceForAccessibility('The answer request failed.');
+      return;
+    }
+
+    if (answer.status === 'missing-key') {
+      AccessibilityInfo.announceForAccessibility(
+        'Add your OpenRouter key in Settings to answer questions.'
+      );
+    }
+  }, [answer.status, answer.items.length]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>

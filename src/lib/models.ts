@@ -23,7 +23,7 @@ const MODELS_URL = 'https://openrouter.ai/api/v1/models';
 
 const SORT_PARAMS: Record<ReaderModelSort, string> = {
   free: 'throughput-high-to-low',
-  fastest: 'throughput-high-to-low',
+  fastest: 'latency-low-to-high',
   cheapest: 'pricing-low-to-high',
 };
 
@@ -68,10 +68,17 @@ export async function fetchReaderModels(input: {
   const models = rows
     .map(toReaderModel)
     .filter((model): model is ReaderModelOption => model !== null);
-  const totalCount = typeof body.total_count === 'number' ? body.total_count : 0;
+  const totalCount = typeof body.total_count === 'number' ? body.total_count : null;
   const nextOffset = input.offset + READER_MODEL_PAGE_SIZE;
 
-  return { models, nextOffset, hasMore: nextOffset < totalCount };
+  return {
+    models,
+    nextOffset,
+    hasMore:
+      totalCount === null
+        ? rows.length >= READER_MODEL_PAGE_SIZE
+        : nextOffset < totalCount,
+  };
 }
 
 function buildModelsUrl(input: { query: string; sort: ReaderModelSort; offset: number }): string {

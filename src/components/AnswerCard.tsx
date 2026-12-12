@@ -39,7 +39,9 @@ export function AnswerCard({
           ) : null}
         </View>
         <View style={styles.modelPill}>
-          <Text style={styles.modelText}>Jev 1.14</Text>
+          <Text style={styles.modelText} maxFontSizeMultiplier={1.3}>
+            Jev 1.14
+          </Text>
         </View>
       </View>
 
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   primary: {
-    height: 44,
+    minHeight: 44,
     marginTop: 12,
     borderRadius: radii.pill,
     alignItems: 'center',
