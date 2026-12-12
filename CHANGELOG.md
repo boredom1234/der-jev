@@ -3,6 +3,15 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.6.1] - 2026-12-12
+
+### Fixed
+
+- A camera photo is no longer lost when Android kills the app while the Camera app is open. On the
+  next start within two minutes, the app restores the last camera file and says so. If no photo was
+  saved, it says that instead.
+- Bumped the app to 1.6.1 (versionCode 12).
+
 ## [1.6.0] - 2026-12-12
 
 ### Added

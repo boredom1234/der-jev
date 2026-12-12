@@ -60,6 +60,7 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/reader.ts` — reader request, default model, and JSON validation.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/models.ts` — OpenRouter model list request and mapping.
+- `src/lib/camera-recovery.ts` — disk recovery for an interrupted camera session.
 - `src/lib/jev.ts` — Jev Decisions request and answer mapping.
 - `src/lib/openrouter.ts` — shared HTTP and error layer.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
@@ -118,6 +119,11 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   `output_modalities === ['text']`.
 - The extraction cache is keyed by reader model and scanned text, so changing the model re-reads
   the same scan.
+- The camera writes to `<cache>/ImagePicker/`. Before launching it, the app writes a
+  `<cache>/camera-flow.json` marker. A start within two minutes restores the newest camera file and
+  clears the marker. Android can kill the app process while the Camera app is in front, so the
+  in-memory pending result alone is not enough. The marker is kept until a photo is recovered or it
+  expires; a transient restart behind the camera must not consume it.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
   model. Do not switch it to chat completions.
 - Reader responses are validated and normalized in `src/lib/mcq.ts`.

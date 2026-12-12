@@ -3,6 +3,11 @@ import { Alert, AppState, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { recognizeText } from 'rn-mlkit-ocr';
+import {
+  clearCameraMarker,
+  findInterruptedCameraPhoto,
+  markCameraStarted,
+} from '@/lib/camera-recovery';
 
 export type ScanStatus = 'idle' | 'scanning' | 'ready' | 'empty' | 'error';
 
@@ -33,6 +38,7 @@ export function useOcrScanner() {
   const [text, setText] = useState('');
   const [status, setStatus] = useState<ScanStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const requestId = useRef(0);
   const presentedUri = useRef<string | null>(null);
@@ -128,34 +134,56 @@ export function useOcrScanner() {
       return;
     }
 
+    // Android may restart the app behind the Camera app; wait until it is visible again.
+    if (AppState.currentState !== 'active') {
+      return;
+    }
+
     recovering.current = true;
 
     try {
       const result = await ImagePicker.getPendingResultAsync();
+      let applied = false;
 
-      if (!result) {
+      if (result && !('code' in result)) {
+        const asset = result.canceled ? null : result.assets[0];
+
+        // Expo keeps the last successful pick cached, so skip a photo already on screen.
+        if (asset && asset.uri !== presentedUri.current) {
+          await applyAsset(asset.uri, asset.width);
+          applied = true;
+        }
+      }
+
+      if (applied) {
         return;
       }
 
-      if ('code' in result) {
-        console.warn('Could not recover the last photo', result.message);
+      const recovery = findInterruptedCameraPhoto();
 
+      if (recovery === 'empty') {
         if (!presentedUri.current) {
-          setError("The last photo couldn't be recovered. Take it again.");
+          setError('Android closed the app before the photo was saved. Take it again.');
           setStatus('error');
         }
 
         return;
       }
 
-      const asset = result.canceled ? null : result.assets[0];
-
-      // Expo keeps the last successful pick cached, so skip a photo already on screen.
-      if (!asset || asset.uri === presentedUri.current) {
+      if (recovery) {
+        setNotice('Recovered the photo from before Android closed the app.');
+        await applyAsset(recovery.uri);
         return;
       }
 
-      await applyAsset(asset.uri, asset.width);
+      if (result && 'code' in result) {
+        console.warn('Could not recover the last photo', result.message);
+
+        if (!presentedUri.current) {
+          setError("The last photo couldn't be recovered. Take it again.");
+          setStatus('error');
+        }
+      }
     } catch (caught) {
       console.warn('Could not read the pending photo result', caught);
     } finally {
@@ -166,7 +194,7 @@ export function useOcrScanner() {
   useEffect(() => {
     const timer = setTimeout(() => {
       void recoverPendingPhoto();
-    }, 0);
+    }, 1500);
 
     return () => clearTimeout(timer);
   }, [recoverPendingPhoto]);
@@ -182,6 +210,9 @@ export function useOcrScanner() {
   }, [recoverPendingPhoto]);
 
   const scanWithCamera = useCallback(async () => {
+    setError(null);
+    setNotice(null);
+
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
 
@@ -198,10 +229,12 @@ export function useOcrScanner() {
       }
 
       pickerInFlight.current = true;
+      markCameraStarted();
 
       try {
         applyPickerResult(await ImagePicker.launchCameraAsync(pickerOptions));
       } finally {
+        clearCameraMarker();
         pickerInFlight.current = false;
       }
     } catch (caught) {
@@ -211,6 +244,9 @@ export function useOcrScanner() {
   }, [applyPickerResult]);
 
   const pickFromLibrary = useCallback(async () => {
+    setError(null);
+    setNotice(null);
+
     try {
       pickerInFlight.current = true;
 
@@ -238,6 +274,7 @@ export function useOcrScanner() {
     setOcrUri(null);
     setText('');
     setError(null);
+    setNotice(null);
     setStatus('idle');
   }, []);
 
@@ -246,6 +283,7 @@ export function useOcrScanner() {
     text,
     status,
     error,
+    notice,
     isBusy: status === 'scanning',
     scanWithCamera,
     pickFromLibrary,

@@ -71,6 +71,7 @@ before distributing the app.
 - `src/lib/reader.ts` — text reader that extracts questions and options.
 - `src/lib/reader-model.ts` — saved reader model choice.
 - `src/lib/models.ts` — OpenRouter model list with search, sort, and paging.
+- `src/lib/camera-recovery.ts` — restores a camera photo when Android kills the app mid-capture.
 - `src/lib/jev.ts` — Jev Decisions API client and answer mapping.
 - `src/lib/openrouter.ts` — shared OpenRouter HTTP and error layer.
 - `src/lib/api-key.ts` — encrypted OpenRouter key storage.
@@ -145,6 +146,8 @@ are billed to your OpenRouter account.
 - Multiple questions per image are supported, up to ten.
 - If one question fails, the others stay visible; retry the failed question individually.
 - The reader works from scanned text only. Radio buttons and layout that OCR drops cannot be recovered.
+- If Android closes the app while the camera is open, the photo is restored on the next start within
+  two minutes. A restored photo can be uncropped.
 - A paid reader is billed per request; the picker shows each model's price.
 - Only models that support strict structured output are listed. If a model still cannot route, the
   answer card shows OpenRouter's own reason.

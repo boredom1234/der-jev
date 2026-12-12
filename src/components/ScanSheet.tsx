@@ -10,6 +10,7 @@ type Props = {
   text: string;
   status: ScanStatus;
   error: string | null;
+  notice?: string | null;
   onClear: () => void;
   onRetry: () => void;
   children?: ReactNode;
@@ -20,6 +21,7 @@ export function ScanSheet({
   text,
   status,
   error,
+  notice,
   onClear,
   onRetry,
   children,
@@ -52,6 +54,10 @@ export function ScanSheet({
           </View>
         )}
       </View>
+
+      {!imageUri && error ? <Text style={styles.stageError}>{error}</Text> : null}
+
+      {imageUri && notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
       {children}
 
@@ -95,6 +101,20 @@ const styles = StyleSheet.create({
   },
   clearPressed: {
     opacity: 0.7,
+  },
+  notice: {
+    marginTop: 10,
+    color: colors.accentInk,
+    fontSize: 11.5,
+    lineHeight: 17,
+    textAlign: 'center',
+  },
+  stageError: {
+    marginTop: 10,
+    color: colors.danger,
+    fontSize: 11.5,
+    lineHeight: 17,
+    textAlign: 'center',
   },
   placeholder: {
     flex: 1,

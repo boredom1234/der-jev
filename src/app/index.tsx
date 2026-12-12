@@ -47,6 +47,7 @@ export default function HomeScreen() {
           text={scanner.text}
           status={scanner.status}
           error={scanner.error}
+          notice={scanner.notice}
           onClear={scanner.clear}
           onRetry={scanner.retry}
         >
