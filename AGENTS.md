@@ -52,11 +52,12 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Project layout
 
-- `src/app/index.tsx` — home screen.
-- `src/app/settings.tsx` — API key, models, and privacy settings.
+- `src/app/index.tsx` — home screen, auto-answer trigger, and scroll to the answer card.
+- `src/app/settings.tsx` — API key, models, scanning, and privacy settings.
 - `src/app/reader-model.tsx` — reader model picker with search and sorting.
 - `src/app/_layout.tsx` — root layout, font loading, status bar.
-- `src/hooks/use-ocr-scanner.ts` — camera/gallery, crop, image normalization, ML Kit OCR.
+- `src/hooks/use-ocr-scanner.ts` — camera/gallery, conditional crop, auto mode, image
+  normalization, ML Kit OCR.
 - `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout.
 - `src/lib/reader.ts` — reader request, default model, and JSON validation.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
@@ -133,7 +134,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   stores the auto-mode flag so a restored photo keeps auto-answering.
 - Auto mode is read at capture time. The camera call uses `allowsEditing: !autoMode`; the gallery
   call keeps editing. `useOcrScanner` sets `autoAnswerPending` when OCR finds text, `index.tsx`
-  consumes it once with a ref guard, calls `answer.ask`, and scrolls to the answer. Do not trigger
+  consumes it once with a ref guard, calls `answer.ask`, and scrolls to the **answer card** with
+  `measureLayout` + `scrollTo` (not `scrollToEnd`, which lands on the scanned text). Do not trigger
   an answer when OCR is empty or the picker was cancelled.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
   model. Do not switch it to chat completions.
