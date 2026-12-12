@@ -9,8 +9,14 @@ import { getReaderModel } from '@/lib/reader-model';
 export type AnswerStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error' | 'missing-key';
 export type AnswerPhase = 'reading' | 'answering';
 
+export type AnswerTimings = {
+  readerMs: number | null;
+  deciderMs: number | null;
+};
+
 const REQUEST_TIMEOUT_MS = 60_000;
 const RETRY_TIMEOUT_MS = 30_000;
+const EMPTY_TIMINGS: AnswerTimings = { readerMs: null, deciderMs: null };
 
 function describeAnswerError(error: unknown, timedOut: boolean): string {
   if (timedOut) {
@@ -35,6 +41,8 @@ export function useAnswer() {
   const [items, setItems] = useState<AnswerOutcome[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [retryingIndex, setRetryingIndex] = useState<number | null>(null);
+  const [timings, setTimings] = useState<AnswerTimings>(EMPTY_TIMINGS);
+  const [retryTimings, setRetryTimings] = useState<Record<number, number>>({});
 
   const requestId = useRef(0);
   const controller = useRef<AbortController | null>(null);
@@ -74,6 +82,8 @@ export function useAnswer() {
     setItems([]);
     setError(null);
     setRetryingIndex(null);
+    setTimings(EMPTY_TIMINGS);
+    setRetryTimings({});
   }, [cancel]);
 
   useEffect(() => {
@@ -96,6 +106,8 @@ export function useAnswer() {
       setItems([]);
       setError(null);
       setRetryingIndex(null);
+      setTimings(EMPTY_TIMINGS);
+      setRetryTimings({});
 
       let apiKey: string | null = null;
 
@@ -136,11 +148,17 @@ export function useAnswer() {
             : null;
 
         if (!questions) {
+          const readerStartedAt = performance.now();
           questions = await extractMcqs(apiKey, trimmed, readerModel, nextController.signal);
 
           if (requestId.current !== id) {
             return;
           }
+
+          setTimings((current) => ({
+            ...current,
+            readerMs: Math.round(performance.now() - readerStartedAt),
+          }));
 
           if (questions.length === 0) {
             extraction.current = null;
@@ -153,11 +171,17 @@ export function useAnswer() {
 
         setPhase('answering');
 
+        const deciderStartedAt = performance.now();
         const outcomes = await answerQuestions(apiKey, questions, nextController.signal);
 
         if (requestId.current !== id) {
           return;
         }
+
+        setTimings((current) => ({
+          ...current,
+          deciderMs: Math.round(performance.now() - deciderStartedAt),
+        }));
 
         setItems(outcomes);
         setStatus('ready');
@@ -201,6 +225,11 @@ export function useAnswer() {
       retryInFlight.current = true;
       const id = ++retryId.current;
       setRetryingIndex(index);
+      setRetryTimings((current) => {
+        const next = { ...current };
+        delete next[index];
+        return next;
+      });
       setItems((current) =>
         current.map((entry, itemIndex) =>
           itemIndex === index ? { ...entry, error: null } : entry
@@ -234,10 +263,18 @@ export function useAnswer() {
           return;
         }
 
+        const retryStartedAt = performance.now();
         const outcome = await answerQuestion(apiKey, item.question, nextController.signal);
 
         if (retryId.current !== id) {
           return;
+        }
+
+        if (outcome.answer) {
+          setRetryTimings((current) => ({
+            ...current,
+            [index]: Math.round(performance.now() - retryStartedAt),
+          }));
         }
 
         setItems((current) =>
@@ -286,5 +323,16 @@ export function useAnswer() {
     [items, retryingIndex, status]
   );
 
-  return { status, phase, items, error, retryingIndex, ask, retryQuestion, reset };
+  return {
+    status,
+    phase,
+    items,
+    error,
+    retryingIndex,
+    timings,
+    retryTimings,
+    ask,
+    retryQuestion,
+    reset,
+  };
 }

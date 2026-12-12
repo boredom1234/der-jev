@@ -38,3 +38,11 @@ export const fonts = {
 
 export const plurals = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
+
+export const formatDuration = (ms: number) => {
+  if (ms < 1000) {
+    return `${Math.max(1, Math.round(ms))}ms`;
+  }
+
+  return `${(ms / 1000).toFixed(1)}s`;
+};

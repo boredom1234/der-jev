@@ -1,17 +1,25 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AnswerOutcome, McqAnswer, McqOption } from '@/lib/mcq';
-import { colors, radii } from '@/theme';
+import { colors, formatDuration, radii } from '@/theme';
 
 type Props = {
   item: AnswerOutcome;
   index: number;
   retrying: boolean;
   retryDisabled: boolean;
+  retryMs: number | null;
   onRetry: () => void;
 };
 
-export function QuestionAnswer({ item, index, retrying, retryDisabled, onRetry }: Props) {
+export function QuestionAnswer({
+  item,
+  index,
+  retrying,
+  retryDisabled,
+  retryMs,
+  onRetry,
+}: Props) {
   const answer = item.answer;
   const chosenPercent = answer ? getOptionPercent(answer.option, answer) : null;
   const lowConfidence = chosenPercent !== null && chosenPercent < 60;
@@ -20,26 +28,31 @@ export function QuestionAnswer({ item, index, retrying, retryDisabled, onRetry }
     <View style={[styles.question, index > 0 && styles.questionDivider]}>
       <View style={styles.questionHeader}>
         <Text style={styles.questionIndex}>Q{index + 1}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Retry question ${index + 1}`}
-          accessibilityState={{ disabled: retrying || retryDisabled, busy: retrying }}
-          disabled={retrying || retryDisabled}
-          hitSlop={6}
-          onPress={onRetry}
-          style={({ pressed }) => [
-            styles.retry,
-            pressed && styles.retryPressed,
-            (retrying || retryDisabled) && styles.retryDisabled,
-          ]}
-        >
-          {retrying ? (
-            <ActivityIndicator size="small" color={colors.accentInk} />
-          ) : (
-            <Ionicons name="refresh-outline" size={13} color={colors.accentInk} />
-          )}
-          {retrying ? null : <Text style={styles.retryText}>Retry</Text>}
-        </Pressable>
+        <View style={styles.retryGroup}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Retry question ${index + 1}`}
+            accessibilityState={{ disabled: retrying || retryDisabled, busy: retrying }}
+            disabled={retrying || retryDisabled}
+            hitSlop={6}
+            onPress={onRetry}
+            style={({ pressed }) => [
+              styles.retry,
+              pressed && styles.retryPressed,
+              (retrying || retryDisabled) && styles.retryDisabled,
+            ]}
+          >
+            {retrying ? (
+              <ActivityIndicator size="small" color={colors.accentInk} />
+            ) : (
+              <Ionicons name="refresh-outline" size={13} color={colors.accentInk} />
+            )}
+            {retrying ? null : <Text style={styles.retryText}>Retry</Text>}
+          </Pressable>
+          {!retrying && retryMs !== null ? (
+            <Text style={styles.retryDuration}>{formatDuration(retryMs)}</Text>
+          ) : null}
+        </View>
       </View>
 
       <Text style={styles.questionPrompt} numberOfLines={2}>
@@ -157,10 +170,20 @@ const styles = StyleSheet.create({
   retryDisabled: {
     opacity: 0.4,
   },
+  retryGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   retryText: {
     color: colors.accentInk,
     fontSize: 11.5,
     fontWeight: '600',
+  },
+  retryDuration: {
+    color: colors.faint,
+    fontSize: 10.5,
+    fontWeight: '500',
   },
   questionPrompt: {
     color: colors.body,

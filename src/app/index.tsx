@@ -132,6 +132,8 @@ export default function HomeScreen() {
                 items={answer.items}
                 error={answer.error}
                 retryingIndex={answer.retryingIndex}
+                timings={answer.timings}
+                retryTimings={answer.retryTimings}
                 onAsk={() => void answer.ask(scanner.text)}
                 onRetryQuestion={(index) => void answer.retryQuestion(index)}
                 onOpenSettings={() => router.push('/settings')}

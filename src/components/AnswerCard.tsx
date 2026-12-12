@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { QuestionAnswer } from '@/components/QuestionAnswer';
-import type { AnswerPhase, AnswerStatus } from '@/hooks/use-answer';
+import type { AnswerPhase, AnswerStatus, AnswerTimings } from '@/hooks/use-answer';
 import type { AnswerOutcome } from '@/lib/mcq';
-import { colors, plurals, radii } from '@/theme';
+import { colors, formatDuration, plurals, radii } from '@/theme';
 
 type Props = {
   status: AnswerStatus;
@@ -11,6 +11,8 @@ type Props = {
   items: AnswerOutcome[];
   error: string | null;
   retryingIndex: number | null;
+  timings: AnswerTimings;
+  retryTimings: Record<number, number>;
   onAsk: () => void;
   onRetryQuestion: (index: number) => void;
   onOpenSettings: () => void;
@@ -22,10 +24,14 @@ export function AnswerCard({
   items,
   error,
   retryingIndex,
+  timings,
+  retryTimings,
   onAsk,
   onRetryQuestion,
   onOpenSettings,
 }: Props) {
+  const timingLabel = describeTimings(timings);
+
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -37,6 +43,7 @@ export function AnswerCard({
           {status === 'ready' ? (
             <Text style={styles.headerMeta}>{plurals(items.length, 'question')}</Text>
           ) : null}
+          {timingLabel ? <Text style={styles.timing}>{timingLabel}</Text> : null}
         </View>
         <View style={styles.modelPill}>
           <Text style={styles.modelText} maxFontSizeMultiplier={1.3}>
@@ -51,6 +58,7 @@ export function AnswerCard({
         items={items}
         error={error}
         retryingIndex={retryingIndex}
+        retryTimings={retryTimings}
         onAsk={onAsk}
         onRetryQuestion={onRetryQuestion}
         onOpenSettings={onOpenSettings}
@@ -68,6 +76,7 @@ type BodyProps = Pick<
   | 'items'
   | 'error'
   | 'retryingIndex'
+  | 'retryTimings'
   | 'onAsk'
   | 'onRetryQuestion'
   | 'onOpenSettings'
@@ -79,6 +88,7 @@ function AnswerBody({
   items,
   error,
   retryingIndex,
+  retryTimings,
   onAsk,
   onRetryQuestion,
   onOpenSettings,
@@ -137,6 +147,7 @@ function AnswerBody({
             index={index}
             retrying={retryingIndex === index}
             retryDisabled={retryingIndex !== null && retryingIndex !== index}
+            retryMs={retryTimings[index] ?? null}
             onRetry={() => onRetryQuestion(index)}
           />
         ))}
@@ -155,6 +166,20 @@ function AnswerBody({
       <PrimaryButton label="Answer with Jev" onPress={onAsk} />
     </View>
   );
+}
+
+function describeTimings(timings: AnswerTimings): string | null {
+  const parts: string[] = [];
+
+  if (timings.readerMs !== null) {
+    parts.push(`Reader ${formatDuration(timings.readerMs)}`);
+  }
+
+  if (timings.deciderMs !== null) {
+    parts.push(`Jev ${formatDuration(timings.deciderMs)}`);
+  }
+
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 function PrimaryButton({ label, onPress }: { label: string; onPress: () => void }) {
@@ -217,6 +242,12 @@ const styles = StyleSheet.create({
   headerMeta: {
     marginTop: 1,
     color: colors.muted,
+    fontSize: 10.5,
+    fontWeight: '500',
+  },
+  timing: {
+    marginTop: 2,
+    color: colors.faint,
     fontSize: 10.5,
     fontWeight: '500',
   },
