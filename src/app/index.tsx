@@ -1,0 +1,123 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActionBar } from '@/components/ActionBar';
+import { BrandBar } from '@/components/BrandBar';
+import { ScanSheet } from '@/components/ScanSheet';
+import { ScriptSelector } from '@/components/ScriptSelector';
+import { useOcrScanner } from '@/hooks/use-ocr-scanner';
+import { colors, fonts } from '@/theme';
+
+export default function HomeScreen() {
+  const scanner = useOcrScanner();
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <BrandBar />
+
+        <View style={styles.hero}>
+          <View style={styles.mark}>
+            <Ionicons name="scan" size={38} color={colors.accent} />
+          </View>
+          <Text style={styles.title}>
+            Turn photos into{'\n'}editable text.
+          </Text>
+          <Text style={styles.lede}>
+            Documents, signs, labels, screenshots — read on your device.
+          </Text>
+        </View>
+
+        <ScriptSelector
+          availableScripts={scanner.availableScripts}
+          selected={scanner.script}
+          onSelect={scanner.selectScript}
+          disabled={scanner.isBusy}
+        />
+
+        <ScanSheet
+          imageUri={scanner.imageUri}
+          text={scanner.text}
+          status={scanner.status}
+          error={scanner.error}
+          onClear={scanner.clear}
+          onRetry={scanner.retry}
+        />
+
+        <View style={styles.footer}>
+          <Ionicons name="shield-checkmark-outline" size={14} color={colors.faint} />
+          <Text style={styles.footerText}>Processed on your phone · Google ML Kit</Text>
+        </View>
+      </ScrollView>
+
+      <ActionBar
+        isBusy={scanner.isBusy}
+        hasImage={scanner.imageUri !== null}
+        onCamera={scanner.scanWithCamera}
+        onGallery={scanner.pickFromLibrary}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 22,
+  },
+  hero: {
+    marginTop: 30,
+    marginBottom: 22,
+    alignItems: 'center',
+  },
+  mark: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  title: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 38,
+    lineHeight: 43,
+    letterSpacing: -0.5,
+    textAlign: 'center',
+  },
+  lede: {
+    marginTop: 10,
+    maxWidth: 310,
+    color: colors.muted,
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  footer: {
+    marginTop: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  footerText: {
+    color: colors.faint,
+    fontSize: 11.5,
+    fontWeight: '500',
+  },
+});
