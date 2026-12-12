@@ -2,9 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { getAvailableLanguages, recognizeText, type DetectorType } from 'rn-mlkit-ocr';
+import { recognizeText } from 'rn-mlkit-ocr';
 
-export type Script = Extract<DetectorType, 'latin' | 'devanagari'>;
 export type ScanStatus = 'idle' | 'scanning' | 'ready' | 'empty' | 'error';
 
 const NATIVE_MODULE_HINT =
@@ -34,46 +33,20 @@ export function useOcrScanner() {
   const [text, setText] = useState('');
   const [status, setStatus] = useState<ScanStatus>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [script, setScript] = useState<Script>('latin');
-  const [availableScripts, setAvailableScripts] = useState<Script[]>(['latin', 'devanagari']);
 
   const requestId = useRef(0);
   const presentedUri = useRef<string | null>(null);
   const pickerInFlight = useRef(false);
   const recovering = useRef(false);
 
-  useEffect(() => {
-    let active = true;
-
-    (async () => {
-      try {
-        const languages = await getAvailableLanguages();
-        const supported = languages.filter(
-          (language): language is Script => language === 'latin' || language === 'devanagari'
-        );
-
-        if (active && supported.length > 0) {
-          setAvailableScripts(supported);
-        }
-      } catch {
-        // The native module only exists in a development build. Keep the
-        // default options so the UI still renders in other environments.
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const read = useCallback(async (uri: string, language: Script) => {
+  const read = useCallback(async (uri: string) => {
     const id = ++requestId.current;
 
     setStatus('scanning');
     setError(null);
 
     try {
-      const result = await recognizeText(uri, language);
+      const result = await recognizeText(uri, 'latin');
 
       if (requestId.current !== id) {
         return;
@@ -134,9 +107,9 @@ export function useOcrScanner() {
       }
 
       setOcrUri(preparedUri);
-      void read(preparedUri, script);
+      void read(preparedUri);
     },
-    [prepareImage, read, script]
+    [prepareImage, read]
   );
 
   const applyPickerResult = useCallback(
@@ -252,26 +225,11 @@ export function useOcrScanner() {
     }
   }, [applyPickerResult]);
 
-  const selectScript = useCallback(
-    (next: Script) => {
-      if (next === script) {
-        return;
-      }
-
-      setScript(next);
-
-      if (ocrUri) {
-        void read(ocrUri, next);
-      }
-    },
-    [ocrUri, read, script]
-  );
-
   const retry = useCallback(() => {
     if (ocrUri) {
-      void read(ocrUri, script);
+      void read(ocrUri);
     }
-  }, [ocrUri, read, script]);
+  }, [ocrUri, read]);
 
   const clear = useCallback(() => {
     requestId.current += 1;
@@ -288,12 +246,9 @@ export function useOcrScanner() {
     text,
     status,
     error,
-    script,
-    availableScripts,
     isBusy: status === 'scanning',
     scanWithCamera,
     pickFromLibrary,
-    selectScript,
     retry,
     clear,
   };

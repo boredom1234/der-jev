@@ -7,7 +7,6 @@ import { ActionBar } from '@/components/ActionBar';
 import { AnswerCard } from '@/components/AnswerCard';
 import { BrandBar } from '@/components/BrandBar';
 import { ScanSheet } from '@/components/ScanSheet';
-import { ScriptSelector } from '@/components/ScriptSelector';
 import { useAnswer } from '@/hooks/use-answer';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
 import { colors, fonts } from '@/theme';
@@ -42,13 +41,6 @@ export default function HomeScreen() {
             scanning still works for any image.
           </Text>
         </View>
-
-        <ScriptSelector
-          availableScripts={scanner.availableScripts}
-          selected={scanner.script}
-          onSelect={scanner.selectScript}
-          disabled={scanner.isBusy}
-        />
 
         <ScanSheet
           imageUri={scanner.imageUri}

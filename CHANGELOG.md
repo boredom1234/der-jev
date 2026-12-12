@@ -3,6 +3,14 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.5.0] - 2026-12-12
+
+### Changed
+
+- OCR is English only. Removed the Hindi/Devanagari option and the language chips from the home
+  screen, and the app now bundles only the `latin` ML Kit model.
+- Bumped the app to 1.5.0 (versionCode 10).
+
 ## [1.4.1] - 2026-12-12
 
 ### Fixed

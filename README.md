@@ -8,7 +8,7 @@ and Jev 1.14 chooses answers through OpenRouter.
 
 ## Features
 
-- On-device OCR for Latin and Devanagari text.
+- On-device OCR for English text.
 - Manual crop before OCR.
 - Multiple-choice question extraction with a free text reader.
 - Jev 1.14 answers with per-option probabilities and per-question retry.
@@ -19,7 +19,7 @@ and Jev 1.14 chooses answers through OpenRouter.
 ## Stack
 
 - Expo SDK 58, React Native 0.88, TypeScript, Expo Router.
-- Google ML Kit via `rn-mlkit-ocr` with bundled Latin and Devanagari models.
+- Google ML Kit via `rn-mlkit-ocr` with the bundled Latin model.
 - OpenRouter: `meta/muse-ember-1.1:free` reader and `typesafe/jev-1.14` decider.
 - `expo-secure-store` for the OpenRouter key.
 
@@ -71,7 +71,7 @@ before distributing the app.
 - `src/lib/jev.ts` — Jev Decisions API client and answer mapping.
 - `src/lib/openrouter.ts` — shared OpenRouter HTTP and error layer.
 - `src/lib/api-key.ts` — encrypted OpenRouter key storage.
-- `src/components/` — `BrandBar`, `ScriptSelector`, `ScanSheet`, `ResultSection`, `AnswerCard`,
+- `src/components/` - `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
   `QuestionAnswer`, `ActionBar`.
 - `src/app/settings.tsx` — API key setup, model info, live limits, and privacy notes.
 - `src/theme.ts` — colors, radii, the floating shadow, and the display font name.
@@ -143,15 +143,15 @@ OpenRouter account.
 [
   "rn-mlkit-ocr",
   {
-    "ocrModels": ["latin", "devanagari"],
+    "ocrModels": ["latin"],
     "ocrUseBundled": true
   }
 ]
 ```
 
-- `ocrModels` — `latin` covers English and most European languages; `devanagari` covers Hindi,
-  Marathi, Nepali, and Sanskrit. Supported values also include `chinese`, `japanese`, `korean`,
-  and `all`.
+- `ocrModels` - `latin` covers English and most European languages. Der Jev bundles only `latin`
+  and always scans in English. Supported values also include `devanagari`, `chinese`, `japanese`,
+  `korean`, and `all`.
 - `ocrUseBundled` — `true` ships the models inside the APK, so scanning works offline on the
   first run. Set it to `false` to download models on first use and keep the APK smaller.
 

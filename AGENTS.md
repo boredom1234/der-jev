@@ -6,7 +6,7 @@ multiple-choice questions with a free text reader plus Jev 1.14 through OpenRout
 ## Stack
 
 - Expo SDK 58, React Native 0.88, TypeScript (strict), Expo Router.
-- Google ML Kit via `rn-mlkit-ocr`, with bundled `latin` and `devanagari` models.
+- Google ML Kit via `rn-mlkit-ocr`, with the bundled `latin` model.
 - OpenRouter:
   - Reader: `meta/muse-ember-1.1:free` — extracts questions and options from scanned text.
   - Decider: `typesafe/jev-1.14` — returns a typed choice and probabilities.
@@ -59,7 +59,7 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/openrouter.ts` — shared HTTP and error layer.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
-- `src/components/` — `BrandBar`, `ScriptSelector`, `ScanSheet`, `ResultSection`, `AnswerCard`,
+- `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
   `QuestionAnswer`, `ActionBar`.
 - `src/theme.ts` — colors, radii, shadow, and display font name.
 - `CHANGELOG.md` — release history.
@@ -68,7 +68,7 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
 - Android only. Do not add iOS or web targets.
 - The image is never uploaded. Only scanned text is sent to OpenRouter.
-- OCR stays on-device with ML Kit.
+- OCR stays on-device with ML Kit and is English only. Do not add a language selector.
 - Jev returns a choice and probabilities, not prose. Do not claim it explains its answers.
 - The free reader is rate-limited: 20 requests/minute, 50/day, or 1,000/day with about 10 credits
   purchased.
@@ -99,7 +99,7 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
 ## OCR and answering notes
 
-- Use `recognizeText(uri, 'latin' | 'devanagari')` from `rn-mlkit-ocr`. The old `detectFromUri`
+- Use `recognizeText(uri, 'latin')` from `rn-mlkit-ocr`. The old `detectFromUri`
   API is not part of version 0.3.x.
 - The reader uses `POST https://openrouter.ai/api/v1/chat/completions`.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
