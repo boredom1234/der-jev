@@ -15,6 +15,7 @@ OpenRouter.
 - `expo-secure-store` for the user's OpenRouter API key and the reader model choice.
 - `expo-image-manipulator` for JPEG normalization.
 - `expo-image-picker` for camera/gallery and the manual crop screen.
+- `expo-file-system` for the camera recovery marker and cache scan.
 
 ## Do not trust training data for Expo
 
@@ -123,7 +124,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   `<cache>/camera-flow.json` marker. A start within two minutes restores the newest camera file and
   clears the marker. Android can kill the app process while the Camera app is in front, so the
   in-memory pending result alone is not enough. The marker is kept until a photo is recovered or it
-  expires; a transient restart behind the camera must not consume it.
+  expires; a transient restart behind the camera must not consume it. A restored photo can be
+  uncropped and is announced with a notice; if no photo was saved, the app says so.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
   model. Do not switch it to chat completions.
 - Reader responses are validated and normalized in `src/lib/mcq.ts`.
