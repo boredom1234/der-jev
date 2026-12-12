@@ -14,9 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LimitsCard } from '@/components/LimitsCard';
+import { ModelsCard } from '@/components/ModelsCard';
 import { getApiKey, removeApiKey, saveApiKey } from '@/lib/api-key';
-import { JEV_MODEL } from '@/lib/jev';
-import { READER_MODEL } from '@/lib/reader';
 import { colors, radii } from '@/theme';
 
 export default function SettingsScreen() {
@@ -208,17 +207,7 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Models</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Reader</Text>
-            <Text style={styles.infoValue}>{READER_MODEL}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Decider</Text>
-            <Text style={styles.infoValue}>{JEV_MODEL}</Text>
-          </View>
-        </View>
+        <ModelsCard />
 
         <View style={styles.card}>
           <LimitsCard reloadToken={keyVersion} />
@@ -228,7 +217,7 @@ export default function SettingsScreen() {
           <Text style={styles.cardTitle}>Privacy</Text>
           <Text style={styles.cardBody}>
             Text recognition runs on your phone with Google ML Kit. When you tap Answer, the scanned
-            text is sent to OpenRouter. A free reader extracts the questions, then Jev 1.14 chooses
+            text is sent to OpenRouter. A reader model extracts the questions, then Jev 1.14 chooses
             the answers. The image is not uploaded. Providers may retain prompts. Your key is
             encrypted on this device and is not sent anywhere else.
           </Text>
@@ -388,23 +377,5 @@ const styles = StyleSheet.create({
     color: colors.accentInk,
     fontSize: 12.5,
     fontWeight: '600',
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 10,
-  },
-  infoLabel: {
-    color: colors.muted,
-    fontSize: 12.5,
-  },
-  infoValue: {
-    flexShrink: 1,
-    color: colors.body,
-    fontSize: 12.5,
-    fontWeight: '600',
-    textAlign: 'right',
   },
 });

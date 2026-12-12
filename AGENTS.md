@@ -8,7 +8,8 @@ multiple-choice questions with a free text reader plus Jev 1.14 through OpenRout
 - Expo SDK 58, React Native 0.88, TypeScript (strict), Expo Router.
 - Google ML Kit via `rn-mlkit-ocr`, with the bundled `latin` model.
 - OpenRouter:
-  - Reader: `meta/muse-ember-1.1:free` — extracts questions and options from scanned text.
+  - Reader: selectable in Settings, default `meta/muse-ember-1.1:free`. Extracts questions and
+    options from scanned text.
   - Decider: `typesafe/jev-1.14` — returns a typed choice and probabilities.
 - `expo-secure-store` for the user's OpenRouter API key.
 - `expo-image-manipulator` for JPEG normalization.
@@ -50,17 +51,20 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 ## Project layout
 
 - `src/app/index.tsx` — home screen.
-- `src/app/settings.tsx` — API key, model, and privacy settings.
+- `src/app/settings.tsx` — API key, models, and privacy settings.
+- `src/app/reader-model.tsx` — reader model picker with search and sorting.
 - `src/app/_layout.tsx` — root layout, font loading, status bar.
 - `src/hooks/use-ocr-scanner.ts` — camera/gallery, crop, image normalization, ML Kit OCR.
 - `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout.
-- `src/lib/reader.ts` — free reader request and JSON validation.
+- `src/lib/reader.ts` — reader request, default model, and JSON validation.
+- `src/lib/reader-model.ts` — SecureStore reader model selection.
+- `src/lib/models.ts` — OpenRouter model list request and mapping.
 - `src/lib/jev.ts` — Jev Decisions request and answer mapping.
 - `src/lib/openrouter.ts` — shared HTTP and error layer.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
 - `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`.
+  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`.
 - `src/theme.ts` — colors, radii, shadow, and display font name.
 - `CHANGELOG.md` — release history.
 
@@ -70,8 +74,13 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - The image is never uploaded. Only scanned text is sent to OpenRouter.
 - OCR stays on-device with ML Kit and is English only. Do not add a language selector.
 - Jev returns a choice and probabilities, not prose. Do not claim it explains its answers.
-- The free reader is rate-limited: 20 requests/minute, 50/day, or 1,000/day with about 10 credits
-  purchased.
+- The reader can be changed in Settings. Only list models that support `structured_outputs`
+  (strict JSON) and text-only output; other models fail at answer time.
+- Free reader variants are rate-limited: 20 requests/minute, 50/day, or 1,000/day with about 10
+  credits purchased. Paid readers use the account balance instead.
+- The reader model list comes from `GET /api/v1/models` and needs no API key.
+- A selected model can still fail routing with a 404 when no provider accepts the request. Show
+  OpenRouter's own message; do not hide it behind a generic error.
 - Settings shows live OpenRouter limits from `GET /api/v1/key`: free-model requests used/remaining,
   the daily reset, the key/budget remaining, and spend today.
 - The free-model daily counter is account-wide and resets at 00:00 UTC. The per-minute limit is
@@ -101,7 +110,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
 - Use `recognizeText(uri, 'latin')` from `rn-mlkit-ocr`. The old `detectFromUri`
   API is not part of version 0.3.x.
-- The reader uses `POST https://openrouter.ai/api/v1/chat/completions`.
+- The reader uses `POST https://openrouter.ai/api/v1/chat/completions` with the selected model.
+- The extraction cache is keyed by reader model and scanned text, so changing the model re-reads
+  the same scan.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
   model. Do not switch it to chat completions.
 - Reader responses are validated and normalized in `src/lib/mcq.ts`.

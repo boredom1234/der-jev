@@ -1,7 +1,7 @@
 import { normalizeQuestions, type McqQuestion } from '@/lib/mcq';
 import { OpenRouterRequestError, postOpenRouter } from '@/lib/openrouter';
 
-export const READER_MODEL = 'meta/muse-ember-1.1:free';
+export const DEFAULT_READER_MODEL = 'meta/muse-ember-1.1:free';
 
 const READER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
@@ -62,13 +62,14 @@ type ChatCompletionResponse = {
 export async function extractMcqs(
   apiKey: string,
   ocrText: string,
+  model: string,
   signal: AbortSignal
 ): Promise<McqQuestion[]> {
   const response = await postOpenRouter<ChatCompletionResponse>(
     READER_URL,
     apiKey,
     {
-      model: READER_MODEL,
+      model,
       messages: [
         { role: 'system', content: READER_PROMPT },
         {

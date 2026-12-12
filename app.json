@@ -2,7 +2,7 @@
   "expo": {
     "name": "Der Jev",
     "slug": "der-jev",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "derjev",
@@ -13,7 +13,7 @@
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.derjev.ocr",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#1A1A19",
         "foregroundImage": "./assets/android-icon-foreground.png",

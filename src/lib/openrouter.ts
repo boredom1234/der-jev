@@ -10,6 +10,15 @@ export class OpenRouterRequestError extends Error {
   }
 }
 
+export function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: string }).name === 'AbortError'
+  );
+}
+
 export type OpenRouterLimits = {
   freeDaily: {
     used: number;
@@ -137,7 +146,7 @@ async function describeHttpError(response: Response): Promise<string> {
     case 403:
       return 'This OpenRouter key cannot use the selected model.';
     case 404:
-      return 'The selected OpenRouter model is not available.';
+      return message || 'This model cannot serve the reader request. Pick another model.';
     case 429: {
       const remaining = readRateLimitNumber(response.headers.get('X-RateLimit-Remaining'));
       const resetAt = readRateLimitReset(response);

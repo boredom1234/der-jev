@@ -3,6 +3,23 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.6.0] - 2026-12-12
+
+### Added
+
+- Reader model picker in Settings. Search OpenRouter models and sort by Free, Fastest, or Cheapest.
+- The selected reader is saved on the device, with a Reset to default action.
+- A paid-reader note appears when the selected model is not free.
+
+### Changed
+
+- The reader request accepts any selected model that supports structured JSON output.
+- Extraction cache is keyed by reader model and text, so changing the model re-reads the scan.
+- Model routing errors now show OpenRouter's own message instead of a generic "not available".
+- Reader list only includes models with strict structured-output support, so selections such as
+  Gemma free no longer fail with a routing error.
+- Bumped the app to 1.6.0 (versionCode 11).
+
 ## [1.5.0] - 2026-12-12
 
 ### Changed

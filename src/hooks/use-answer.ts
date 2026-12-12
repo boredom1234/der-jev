@@ -2,23 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApiKey } from '@/lib/api-key';
 import { answerQuestion, answerQuestions } from '@/lib/jev';
 import type { AnswerOutcome, McqQuestion } from '@/lib/mcq';
-import { OpenRouterRequestError } from '@/lib/openrouter';
+import { isAbortError, OpenRouterRequestError } from '@/lib/openrouter';
 import { extractMcqs } from '@/lib/reader';
+import { getReaderModel } from '@/lib/reader-model';
 
 export type AnswerStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error' | 'missing-key';
 export type AnswerPhase = 'reading' | 'answering';
 
 const REQUEST_TIMEOUT_MS = 60_000;
 const RETRY_TIMEOUT_MS = 30_000;
-
-function isAbortError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    (error as { name?: string }).name === 'AbortError'
-  );
-}
 
 function describeAnswerError(error: unknown, timedOut: boolean): string {
   if (timedOut) {
@@ -47,7 +39,7 @@ export function useAnswer() {
   const requestId = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const extraction = useRef<{ text: string; questions: McqQuestion[] } | null>(null);
+  const extraction = useRef<{ text: string; model: string; questions: McqQuestion[] } | null>(null);
 
   const retryId = useRef(0);
   const retryController = useRef<AbortController | null>(null);
@@ -122,6 +114,12 @@ export function useAnswer() {
         return;
       }
 
+      const readerModel = await getReaderModel();
+
+      if (requestId.current !== id) {
+        return;
+      }
+
       const nextController = new AbortController();
       controller.current = nextController;
 
@@ -133,10 +131,12 @@ export function useAnswer() {
 
       try {
         let questions =
-          extraction.current?.text === trimmed ? extraction.current.questions : null;
+          extraction.current?.text === trimmed && extraction.current.model === readerModel
+            ? extraction.current.questions
+            : null;
 
         if (!questions) {
-          questions = await extractMcqs(apiKey, trimmed, nextController.signal);
+          questions = await extractMcqs(apiKey, trimmed, readerModel, nextController.signal);
 
           if (requestId.current !== id) {
             return;
@@ -148,7 +148,7 @@ export function useAnswer() {
             return;
           }
 
-          extraction.current = { text: trimmed, questions };
+          extraction.current = { text: trimmed, model: readerModel, questions };
         }
 
         setPhase('answering');

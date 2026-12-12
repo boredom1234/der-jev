@@ -5,6 +5,7 @@ import { getApiKey } from '@/lib/api-key';
 import {
   formatClock,
   getOpenRouterLimits,
+  isAbortError,
   OpenRouterRequestError,
   type OpenRouterLimits,
 } from '@/lib/openrouter';
@@ -17,15 +18,6 @@ type Props = {
 type LimitsStatus = 'loading' | 'ready' | 'error' | 'no-key';
 
 const LIMITS_TIMEOUT_MS = 15_000;
-
-function isAbortError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    (error as { name?: string }).name === 'AbortError'
-  );
-}
 
 function describeLimitsError(error: unknown, timedOut: boolean): string {
   if (timedOut) {

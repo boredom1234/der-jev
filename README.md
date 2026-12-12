@@ -10,7 +10,7 @@ and Jev 1.14 chooses answers through OpenRouter.
 
 - On-device OCR for English text.
 - Manual crop before OCR.
-- Multiple-choice question extraction with a free text reader.
+- Multiple-choice question extraction with a selectable reader model.
 - Jev 1.14 answers with per-option probabilities and per-question retry.
 - Live OpenRouter limits in Settings: free-model remaining, key budget, and reset time.
 - API key stored with Expo SecureStore.
@@ -20,8 +20,9 @@ and Jev 1.14 chooses answers through OpenRouter.
 
 - Expo SDK 58, React Native 0.88, TypeScript, Expo Router.
 - Google ML Kit via `rn-mlkit-ocr` with the bundled Latin model.
-- OpenRouter: `meta/muse-ember-1.1:free` reader and `typesafe/jev-1.14` decider.
-- `expo-secure-store` for the OpenRouter key.
+- OpenRouter: selectable reader (default `meta/muse-ember-1.1:free`) and `typesafe/jev-1.14`
+  decider.
+- `expo-secure-store` for the OpenRouter key and the reader model choice.
 
 ## Run it
 
@@ -62,18 +63,21 @@ before distributing the app.
 
 ## How it works
 
-- `src/app/index.tsx` — the single screen: top bar, hero, language pills, scan sheet, action bar.
+- `src/app/index.tsx` — the home screen: top bar, hero, scan sheet, action bar.
 - `src/hooks/use-ocr-scanner.ts` — camera/gallery picking, image normalization, OCR calls,
   loading and error state.
 - `src/hooks/use-answer.ts` — two-stage reader + Jev requests, phases, cache, timeout.
 - `src/lib/mcq.ts` — question/option types and normalization.
-- `src/lib/reader.ts` — free text reader that extracts questions and options.
+- `src/lib/reader.ts` — text reader that extracts questions and options.
+- `src/lib/reader-model.ts` — saved reader model choice.
+- `src/lib/models.ts` — OpenRouter model list with search, sort, and paging.
 - `src/lib/jev.ts` — Jev Decisions API client and answer mapping.
 - `src/lib/openrouter.ts` — shared OpenRouter HTTP and error layer.
 - `src/lib/api-key.ts` — encrypted OpenRouter key storage.
 - `src/components/` - `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`.
-- `src/app/settings.tsx` — API key setup, model info, live limits, and privacy notes.
+  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`.
+- `src/app/settings.tsx` — API key setup, models, live limits, and privacy notes.
+- `src/app/reader-model.tsx` — reader model picker with search and sorting.
 - `src/theme.ts` — colors, radii, the floating shadow, and the display font name.
 
 Every picked image is normalized to a resized JPEG with `expo-image-manipulator` before it is
@@ -102,8 +106,9 @@ examples that call `detectFromUri` and expect an array of blocks no longer match
 Jev is a decision model, not a chat model. It cannot read a screenshot or parse arbitrary layouts.
 The app therefore uses two stages:
 
-1. A free text reader (`meta/muse-ember-1.1:free`) reads the scanned text and extracts every
-   question and its options into JSON. Options may be labeled or unlabeled.
+1. A text reader reads the scanned text and extracts every question and its options into JSON.
+   Options may be labeled or unlabeled. The reader defaults to `meta/muse-ember-1.1:free` and can
+   be changed in Settings.
 2. Jev 1.14 receives one `choice` question per extracted MCQ and returns the chosen option and
    confidence.
 
@@ -114,24 +119,36 @@ that question only and reuses the extracted text. The option rows are display-on
 change Jev's answer. Jev does not explain its answer; the card shows a "check before submitting"
 note.
 
-Only the scanned text is sent, never the image. The free reader has request caps: 20/minute and
-50/day, or 1,000/day after about 10 credits purchased. If the cap is hit, the app shows an error.
-Settings shows the live remaining daily count and the current key budget. The scanned text must
-contain the option lines; clicked photos with unreadable OCR remain limited.
+Only the scanned text is sent, never the image. Free reader variants have request caps: 20/minute
+and 50/day, or 1,000/day after about 10 credits purchased. If the cap is hit, the app shows an
+error. Settings shows the live remaining daily count and the current key budget. Paid readers skip
+the free-model cap and are billed to your OpenRouter account. The scanned text must contain the
+option lines; clicked photos with unreadable OCR remain limited.
+
+### Reader model
+
+Settings → Models → Reader opens a model picker. It lists only chat models that support structured
+JSON output and text-only responses, which the reader requires. The **Free**, **Fastest**, and
+**Cheapest** chips map to OpenRouter's `max_price` and `sort` parameters, and the search box uses the
+API's `q` parameter. The choice is stored on the device; **Reset to default** returns to
+`meta/muse-ember-1.1:free`.
 
 ### API key
 
 Create a key at https://openrouter.ai/settings/keys, open Settings in the app, and save it. The key
 is stored with `expo-secure-store` and is read only when you tap **Answer with Jev**. It is never
-logged or bundled in the APK. The free reader has no per-request charge; Jev is billed to your
-OpenRouter account.
+logged or bundled in the APK. The default reader has no per-request charge; Jev and any paid reader
+are billed to your OpenRouter account.
 
 ### Limitations
 
 - Multiple questions per image are supported, up to ten.
 - If one question fails, the others stay visible; retry the failed question individually.
 - The reader works from scanned text only. Radio buttons and layout that OCR drops cannot be recovered.
-- The free reader is rate-limited and may occasionally return malformed JSON; retry in that case.
+- A paid reader is billed per request; the picker shows each model's price.
+- Only models that support strict structured output are listed. If a model still cannot route, the
+  answer card shows OpenRouter's own reason.
+- Free readers are rate-limited and may occasionally return malformed JSON; retry in that case.
 - The Decisions endpoint is alpha and may change; the model is pinned to `typesafe/jev-1.14`.
 - OpenRouter's provider data policies may retain prompts.
 
