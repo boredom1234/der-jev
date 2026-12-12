@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ResultSection } from '@/components/ResultSection';
@@ -11,9 +12,18 @@ type Props = {
   error: string | null;
   onClear: () => void;
   onRetry: () => void;
+  children?: ReactNode;
 };
 
-export function ScanSheet({ imageUri, text, status, error, onClear, onRetry }: Props) {
+export function ScanSheet({
+  imageUri,
+  text,
+  status,
+  error,
+  onClear,
+  onRetry,
+  children,
+}: Props) {
   return (
     <View style={styles.sheet}>
       <View style={styles.stage}>
@@ -42,6 +52,8 @@ export function ScanSheet({ imageUri, text, status, error, onClear, onRetry }: P
           </View>
         )}
       </View>
+
+      {children}
 
       {imageUri ? (
         <ResultSection text={text} status={status} error={error} onRetry={onRetry} />

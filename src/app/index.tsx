@@ -1,15 +1,25 @@
+import { useEffect } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionBar } from '@/components/ActionBar';
+import { AnswerCard } from '@/components/AnswerCard';
 import { BrandBar } from '@/components/BrandBar';
 import { ScanSheet } from '@/components/ScanSheet';
 import { ScriptSelector } from '@/components/ScriptSelector';
+import { useAnswer } from '@/hooks/use-answer';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
 import { colors, fonts } from '@/theme';
 
 export default function HomeScreen() {
   const scanner = useOcrScanner();
+  const answer = useAnswer();
+  const resetAnswer = answer.reset;
+
+  useEffect(() => {
+    resetAnswer();
+  }, [scanner.imageUri, scanner.text, resetAnswer]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -18,7 +28,7 @@ export default function HomeScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <BrandBar />
+        <BrandBar onOpenSettings={() => router.push('/settings')} />
 
         <View style={styles.hero}>
           <View style={styles.mark}>
@@ -28,7 +38,7 @@ export default function HomeScreen() {
             Turn photos into{'\n'}editable text.
           </Text>
           <Text style={styles.lede}>
-            Documents, signs, labels, screenshots — read on your device.
+            Read text on your device, then answer multiple-choice questions with Jev.
           </Text>
         </View>
 
@@ -46,11 +56,22 @@ export default function HomeScreen() {
           error={scanner.error}
           onClear={scanner.clear}
           onRetry={scanner.retry}
-        />
+        >
+          {scanner.status === 'ready' ? (
+            <AnswerCard
+              status={answer.status}
+              phase={answer.phase}
+              answers={answer.answers}
+              error={answer.error}
+              onAsk={() => void answer.ask(scanner.text)}
+              onOpenSettings={() => router.push('/settings')}
+            />
+          ) : null}
+        </ScanSheet>
 
         <View style={styles.footer}>
           <Ionicons name="shield-checkmark-outline" size={14} color={colors.faint} />
-          <Text style={styles.footerText}>Processed on your phone · Google ML Kit</Text>
+          <Text style={styles.footerText}>OCR on your phone · Answers via OpenRouter</Text>
         </View>
       </ScrollView>
 

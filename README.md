@@ -1,7 +1,8 @@
 # Der Jev
 
 An Android-only image text scanner built with Expo and Google ML Kit. Take a photo or pick any
-image, and the recognized text appears below — ready to copy. Everything runs on the device.
+image, and the recognized text appears below — ready to copy. OCR runs on the device. Multiple-choice
+questions can also be sent to Jev 1.14 through OpenRouter for a typed answer.
 
 ## Run it
 
@@ -32,7 +33,15 @@ emulator running API 24 or newer.
 - `src/app/index.tsx` — the single screen: top bar, hero, language pills, scan sheet, action bar.
 - `src/hooks/use-ocr-scanner.ts` — camera/gallery picking, image normalization, OCR calls,
   loading and error state.
-- `src/components/` — `BrandBar`, `ScriptSelector`, `ScanSheet`, `ResultSection`, `ActionBar`.
+- `src/hooks/use-answer.ts` — two-stage reader + Jev requests, phases, cache, timeout.
+- `src/lib/mcq.ts` — question/option types and normalization.
+- `src/lib/reader.ts` — free text reader that extracts questions and options.
+- `src/lib/jev.ts` — Jev Decisions API client and answer mapping.
+- `src/lib/openrouter.ts` — shared OpenRouter HTTP and error layer.
+- `src/lib/api-key.ts` — encrypted OpenRouter key storage.
+- `src/components/` — `BrandBar`, `ScriptSelector`, `ScanSheet`, `ResultSection`, `AnswerCard`,
+  `ActionBar`.
+- `src/app/settings.tsx` — API key setup, model info, and privacy notes.
 - `src/theme.ts` — colors, radii, the floating shadow, and the display font name.
 
 Every picked image is normalized to a resized JPEG with `expo-image-manipulator` before it is
@@ -54,6 +63,38 @@ console.log(result.text); // full recognized text
 
 Note: version 0.3.x exposes `recognizeText`, which resolves to `{ text, blocks }`. Older
 examples that call `detectFromUri` and expect an array of blocks no longer match the package API.
+
+## Answering MCQs with Jev
+
+Jev is a decision model, not a chat model. It cannot read a screenshot or parse arbitrary layouts.
+The app therefore uses two stages:
+
+1. A free text reader (`meta/muse-ember-1.1:free`) reads the OCR text and extracts every question
+   and its options into JSON. Options may be labeled or unlabeled.
+2. Jev 1.14 receives one `choice` question per extracted MCQ and returns the chosen option and
+   confidence.
+
+The app renders every question with the chosen option and confidence. Jev does not explain its
+answer; the card shows a "check before submitting" note.
+
+Only the recognized text is sent, never the image. The free reader has request caps: 20/minute and
+50/day, or 1,000/day after about 10 credits purchased. If the cap is hit, the app shows an error.
+The OCR text must contain the option lines; clicked photos with unreadable OCR remain limited.
+
+### API key
+
+Create a key at https://openrouter.ai/settings/keys, open Settings in the app, and save it. The key
+is stored with `expo-secure-store` and is read only when you tap **Answer with Jev**. It is never
+logged or bundled in the APK. The free reader has no per-request charge; Jev is billed to your
+OpenRouter account.
+
+### Limitations
+
+- Multiple questions per image are supported, up to ten.
+- The reader works from OCR text only. Radio buttons and layout that OCR drops cannot be recovered.
+- The free reader is rate-limited and may occasionally return malformed JSON; retry in that case.
+- The Decisions endpoint is alpha and may change; the model is pinned to `typesafe/jev-1.14`.
+- OpenRouter's provider data policies may retain prompts.
 
 ## Configuration
 

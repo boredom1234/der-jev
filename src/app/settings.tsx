@@ -1,0 +1,410 @@
+import { useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { getApiKey, removeApiKey, saveApiKey } from '@/lib/api-key';
+import { JEV_MODEL } from '@/lib/jev';
+import { READER_MODEL } from '@/lib/reader';
+import { colors, radii } from '@/theme';
+
+export default function SettingsScreen() {
+  const [input, setInput] = useState('');
+  const [hasSavedKey, setHasSavedKey] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    getApiKey()
+      .then((key) => {
+        if (active) {
+          setHasSavedKey(Boolean(key));
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError('Could not read the saved key on this device.');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    const key = input.trim();
+
+    if (!key || saving) {
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      await saveApiKey(key);
+      setHasSavedKey(true);
+      setInput('');
+      setVisible(false);
+    } catch {
+      setError('Could not save the key on this device.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    try {
+      await removeApiKey();
+      setHasSavedKey(false);
+      setError(null);
+    } catch {
+      setError('Could not remove the key on this device.');
+    }
+  };
+
+  const confirmRemove = () => {
+    Alert.alert('Remove API key?', 'Answers will stop until you add a key again.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => void handleRemove() },
+    ]);
+  };
+
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace('/');
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          hitSlop={8}
+          onPress={goBack}
+          style={styles.back}
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.ink} />
+        </Pressable>
+        <Text style={styles.headerTitle}>Settings</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>OpenRouter</Text>
+          <Text style={styles.cardBody}>
+            Answers use Jev 1.14 through OpenRouter. Create a key at openrouter.ai/settings/keys.
+          </Text>
+
+          {loading ? (
+            <ActivityIndicator size="small" color={colors.accent} style={styles.loading} />
+          ) : hasSavedKey ? (
+            <View style={styles.savedRow}>
+              <View style={styles.savedText}>
+                <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
+                <Text style={styles.savedLabel}>Key saved on this device</Text>
+              </View>
+              <Pressable accessibilityRole="button" hitSlop={6} onPress={confirmRemove}>
+                <Text style={styles.removeText}>Remove</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={styles.notSaved}>No key saved yet.</Text>
+          )}
+
+          <View style={styles.inputRow}>
+            <TextInput
+              value={input}
+              onChangeText={setInput}
+              placeholder="sk-or-v1-..."
+              placeholderTextColor={colors.faint}
+              secureTextEntry={!visible}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="off"
+              returnKeyType="done"
+              onSubmitEditing={() => void handleSave()}
+              selectionColor={colors.accent}
+              style={styles.input}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={visible ? 'Hide API key' : 'Show API key'}
+              hitSlop={6}
+              onPress={() => setVisible((current) => !current)}
+              style={styles.eye}
+            >
+              <Ionicons
+                name={visible ? 'eye-off-outline' : 'eye-outline'}
+                size={18}
+                color={colors.muted}
+              />
+            </Pressable>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Save API key"
+            disabled={!input.trim() || saving}
+            onPress={() => void handleSave()}
+            style={({ pressed }) => [
+              styles.save,
+              pressed && styles.savePressed,
+              (!input.trim() || saving) && styles.saveDisabled,
+            ]}
+          >
+            {saving ? (
+              <ActivityIndicator size="small" color={colors.canvas} />
+            ) : (
+              <Text style={styles.saveText}>Save key</Text>
+            )}
+          </Pressable>
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={6}
+            onPress={() => void Linking.openURL('https://openrouter.ai/settings/keys')}
+            style={styles.link}
+          >
+            <Ionicons name="open-outline" size={14} color={colors.accentInk} />
+            <Text style={styles.linkText}>Get an OpenRouter key</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Models</Text>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Reader</Text>
+            <Text style={styles.infoValue}>{READER_MODEL}</Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Decider</Text>
+            <Text style={styles.infoValue}>{JEV_MODEL}</Text>
+          </View>
+          <Text style={styles.cardNote}>
+            Free reader: 20 requests/min; 50/day, or 1,000/day after about 10 credits purchased.
+          </Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Privacy</Text>
+          <Text style={styles.cardBody}>
+            OCR runs on your phone with Google ML Kit. When you tap Answer, the recognized text is
+            sent to OpenRouter. A free reader extracts the questions, then Jev 1.14 chooses the
+            answers. The image is not uploaded. Providers may retain prompts. Your key is encrypted
+            on this device and is not sent anywhere else.
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  back: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    flex: 1,
+    color: colors.ink,
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    textAlign: 'center',
+  },
+  headerSpacer: {
+    width: 40,
+  },
+  content: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 28,
+  },
+  card: {
+    marginBottom: 14,
+    padding: 16,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.sheet,
+  },
+  cardTitle: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
+  cardBody: {
+    marginTop: 8,
+    color: colors.body,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  cardNote: {
+    marginTop: 10,
+    color: colors.faint,
+    fontSize: 11.5,
+    lineHeight: 17,
+  },
+  loading: {
+    marginTop: 14,
+  },
+  savedRow: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    padding: 10,
+    borderRadius: radii.sm,
+    backgroundColor: colors.raised,
+  },
+  savedText: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  savedLabel: {
+    color: colors.ink,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  removeText: {
+    color: colors.danger,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  notSaved: {
+    marginTop: 14,
+    color: colors.muted,
+    fontSize: 12.5,
+  },
+  inputRow: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.raised,
+    paddingRight: 6,
+  },
+  input: {
+    flex: 1,
+    height: 48,
+    paddingHorizontal: 12,
+    color: colors.ink,
+    fontSize: 14,
+  },
+  eye: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  save: {
+    height: 46,
+    marginTop: 12,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
+  savePressed: {
+    opacity: 0.86,
+  },
+  saveDisabled: {
+    opacity: 0.45,
+  },
+  saveText: {
+    color: colors.canvas,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  error: {
+    marginTop: 10,
+    color: colors.danger,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  link: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  linkText: {
+    color: colors.accentInk,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingTop: 10,
+  },
+  infoLabel: {
+    color: colors.muted,
+    fontSize: 12.5,
+  },
+  infoValue: {
+    flexShrink: 1,
+    color: colors.body,
+    fontSize: 12.5,
+    fontWeight: '600',
+    textAlign: 'right',
+  },
+});
