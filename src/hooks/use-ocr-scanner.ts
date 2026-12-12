@@ -10,6 +10,13 @@ export type ScanStatus = 'idle' | 'scanning' | 'ready' | 'empty' | 'error';
 const NATIVE_MODULE_HINT =
   "This build can't load the OCR engine. rn-mlkit-ocr is a native module, so it needs a development build — run `npx expo run:android` instead of using Expo Go.";
 
+const pickerOptions: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ['images'],
+  quality: 1,
+  exif: false,
+  allowsEditing: true,
+};
+
 function describeOcrError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
 
@@ -144,11 +151,7 @@ export function useOcrScanner() {
         return;
       }
 
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        quality: 1,
-        exif: false,
-      });
+      const result = await ImagePicker.launchCameraAsync(pickerOptions);
 
       const asset = result.canceled ? null : result.assets[0];
 
@@ -163,11 +166,7 @@ export function useOcrScanner() {
 
   const pickFromLibrary = useCallback(async () => {
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 1,
-        exif: false,
-      });
+      const result = await ImagePicker.launchImageLibraryAsync(pickerOptions);
 
       const asset = result.canceled ? null : result.assets[0];
 

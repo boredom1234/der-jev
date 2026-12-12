@@ -46,7 +46,8 @@ emulator running API 24 or newer.
 
 Every picked image is normalized to a resized JPEG with `expo-image-manipulator` before it is
 passed to ML Kit. That converts Samsung HEIC photos, strips unusual URI encodings, and keeps very
-large camera images from overwhelming the recognizer.
+large camera images from overwhelming the recognizer. Gallery picks and camera shots open the
+system crop screen first, so you can trim away anything outside the question before OCR runs.
 
 The interface uses a dark charcoal palette with a coral accent. The hero heading is set in
 Newsreader, bundled through `@expo-google-fonts/newsreader`; everything else uses the system sans
