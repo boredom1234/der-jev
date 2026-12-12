@@ -1,0 +1,84 @@
+# Changelog
+
+All notable changes to Der Jev are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
+
+## [1.3.1] - 2026-12-12
+
+### Changed
+
+- Updated the app copy from an OCR-first identity to “Scan & answer”.
+- Renamed “Recognized text” to “Scanned text”.
+- Updated the home hero, image placeholder, settings, camera permission, gallery label, and README
+  to cover both text scanning and multiple-choice answering.
+- Bumped the app to 1.3.1 (versionCode 7).
+
+## [1.3.0] - 2026-12-12
+
+### Added
+
+- Per-question Jev retry. Retrying a question reuses the extracted question and does not call the
+  free reader again.
+- Per-option probability display with percentages and bars, plus a “Jev” badge on the chosen option.
+- Partial results: one failed question no longer hides the other answers.
+- Per-question retry state, with one retry at a time.
+
+### Changed
+
+- The low-confidence warning now uses the chosen option’s probability.
+- The answer card shows “Jev chose option X” above the option breakdown.
+- Bumped the app to 1.3.0 (versionCode 6).
+
+## [1.2.1] - 2026-12-12
+
+### Added
+
+- Manual freeform crop before OCR for both camera and gallery images.
+
+### Changed
+
+- Bumped the app to 1.2.1 (versionCode 5).
+
+## [1.2.0] - 2026-12-12
+
+### Added
+
+- OpenRouter API key setup with `expo-secure-store`.
+- Settings screen with key management, reader/decider model info, and privacy notes.
+- Free text reader (`meta/muse-ember-1.1:free`) that extracts multiple questions and options from
+  scanned text.
+- Jev 1.14 Decisions integration for multi-question answers.
+- Answer card with the chosen option and confidence.
+- Robust JSON parsing for reader responses, including responses wrapped in text or code fences.
+- Error handling for 401, 402, 403, 404, 429, 5xx, network failures, and timeouts.
+
+### Changed
+
+- Added the reader + Jev pipeline for MCQ answers.
+- Bumped the app to 1.2.0 (versionCode 4).
+
+## [1.0.1] - 2026-12-12
+
+### Added
+
+- Dark charcoal and coral UI with the Newsreader display heading.
+- On-device OCR with Google ML Kit for Latin and Devanagari text.
+- Camera and gallery image picking.
+- Image normalization to a resized JPEG with `expo-image-manipulator`.
+- Copy action and word/character counts for scanned text.
+- Language switch between English and Hindi.
+- Fixed bottom action bar, custom app icon, and dark splash screen.
+
+### Changed
+
+- Bumped the app to 1.0.1 (versionCode 2).
+
+### Fixed
+
+- ML Kit `ERR_IMAGE` failures in release builds by disabling R8 minification.
+
+## [1.0.0] - 2026-12-11
+
+### Added
+
+- Initial Expo SDK 58 TypeScript project scaffold.

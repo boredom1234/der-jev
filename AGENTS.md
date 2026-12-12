@@ -1,41 +1,119 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Der Jev — Agent Notes
 
-## Expo has changed — do not trust your training data
+Der Jev is an Android-only Expo app. It scans text with Google ML Kit on the device and can answer
+multiple-choice questions with a free text reader plus Jev 1.14 through OpenRouter.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+## Stack
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+- Expo SDK 58, React Native 0.88, TypeScript (strict), Expo Router.
+- Google ML Kit via `rn-mlkit-ocr`, with bundled `latin` and `devanagari` models.
+- OpenRouter:
+  - Reader: `meta/muse-ember-1.1:free` — extracts questions and options from scanned text.
+  - Decider: `typesafe/jev-1.14` — returns a typed choice and probabilities.
+- `expo-secure-store` for the user's OpenRouter API key.
+- `expo-image-manipulator` for JPEG normalization.
+- `expo-image-picker` for camera/gallery and the manual crop screen.
+
+## Do not trust training data for Expo
+
+Expo changes between SDK releases. Read `package.json` and the versioned docs before touching an
+Expo, EAS, or React Native API:
+
+- https://docs.expo.dev/versions/v58.0.0/
+- https://docs.expo.dev/llms.txt
+
+Do not guess API names.
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+This project uses npm (`package-lock.json`).
 
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npx expo install <package>   # use for Expo/React Native packages
+npx expo start               # Metro
+npx expo run:android         # development build on a device
+npx tsc --noEmit             # typecheck
+npx expo lint                # lint
+npx expo-doctor              # dependency and config check
 ```
 
-Run lint and typecheck before declaring any task done.
+Release APK (Windows):
 
-## Navigation & Routing
+```powershell
+npx expo prebuild --platform android --clean
+cd android
+.\gradlew.bat assembleRelease --console=plain -PreactNativeArchitectures=arm64-v8a
+```
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
-## Building with EAS
+## Project layout
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+- `src/app/index.tsx` — home screen.
+- `src/app/settings.tsx` — API key, model, and privacy settings.
+- `src/app/_layout.tsx` — root layout, font loading, status bar.
+- `src/hooks/use-ocr-scanner.ts` — camera/gallery, crop, image normalization, ML Kit OCR.
+- `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout.
+- `src/lib/reader.ts` — free reader request and JSON validation.
+- `src/lib/jev.ts` — Jev Decisions request and answer mapping.
+- `src/lib/openrouter.ts` — shared HTTP and error layer.
+- `src/lib/mcq.ts` — question/option/answer types and normalization.
+- `src/lib/api-key.ts` — SecureStore key handling.
+- `src/components/` — `BrandBar`, `ScriptSelector`, `ScanSheet`, `ResultSection`, `AnswerCard`,
+  `QuestionAnswer`, `ActionBar`.
+- `src/theme.ts` — colors, radii, shadow, and display font name.
+- `CHANGELOG.md` — release history.
 
-## Rules
+## Product rules
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- Android only. Do not add iOS or web targets.
+- The image is never uploaded. Only scanned text is sent to OpenRouter.
+- OCR stays on-device with ML Kit.
+- Jev returns a choice and probabilities, not prose. Do not claim it explains its answers.
+- The free reader is rate-limited: 20 requests/minute, 50/day, or 1,000/day with about 10 credits
+  purchased.
+- Do not add fake controls or placeholder UI.
+
+## Code rules
+
+- TypeScript strict. Avoid `any` unless there is no reasonable alternative.
+- Use the existing theme tokens and local `StyleSheet` styles.
+- Keep components readable. Extract subcomponents when a file grows past roughly 300 lines.
+- Use clear names. Add comments only for non-obvious decisions.
+- Avoid dead code, duplicated strings, and unnecessary dependencies.
+- Run `npx tsc --noEmit` and `npx expo lint` before finishing.
+- Test native/OCR changes on a real Android device.
+
+## Security
+
+- Never commit API keys, `.env` files, keystores, or the OpenRouter key.
+- The user enters their own key; it is stored with `expo-secure-store`.
+- Never log the key or include it in error messages.
+- The app does not include a bundled API key.
+
+## OCR and answering notes
+
+- Use `recognizeText(uri, 'latin' | 'devanagari')` from `rn-mlkit-ocr`. The old `detectFromUri`
+  API is not part of version 0.3.x.
+- The reader uses `POST https://openrouter.ai/api/v1/chat/completions`.
+- Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
+  model. Do not switch it to chat completions.
+- Reader responses are validated and normalized in `src/lib/mcq.ts`.
+- A failed question should not hide the other answers. Retry only the affected question.
+
+## Release build rules
+
+- Keep `android.enableMinifyInReleaseBuilds` set to `false` in `app.json` through
+  `expo-build-properties`. R8 breaks ML Kit image loading in this setup (`ERR_IMAGE`).
+- Bump `version` in `app.json` and `package.json`, and `android.versionCode` in `app.json`.
+- Update `CHANGELOG.md` for user-visible changes.
+- `android/` is generated. Do not edit it by hand; configure native behavior in `app.json`.
+- The current release build uses the Expo template debug signing key for local sideloading. Use a
+  real keystore before distributing the app.
+
+## Git
+
+- Keep commit messages short and clear.
+- Commit only the files needed for the current change.
+- Do not push unless the user asks.
+- Do not commit `node_modules/`, `.expo/`, `android/`, `dist/`, or local build logs.
