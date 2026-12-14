@@ -9,6 +9,7 @@ import { BrandBar } from '@/components/BrandBar';
 import { ScanSheet } from '@/components/ScanSheet';
 import { useAnswer } from '@/hooks/use-answer';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
+import { collectAnswerLabels, syncAnswerColors } from '@/lib/wled';
 import { colors, fonts, plurals } from '@/theme';
 
 export default function HomeScreen() {
@@ -22,6 +23,7 @@ export default function HomeScreen() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const answerRef = useRef<ComponentRef<typeof View>>(null);
   const previousAnswerStatus = useRef(answer.status);
+  const answerLabels = answer.status === 'ready' ? collectAnswerLabels(answer.items) : '';
 
   const scrollToAnswer = useCallback(() => {
     const target = answerRef.current;
@@ -91,6 +93,12 @@ export default function HomeScreen() {
       );
     }
   }, [answer.status, answer.items.length]);
+
+  useEffect(() => {
+    if (answerLabels) {
+      void syncAnswerColors(answerLabels);
+    }
+  }, [answerLabels]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>

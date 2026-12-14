@@ -64,6 +64,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout, and per-call timings.
 - `src/lib/reader.ts` — reader request, default model, and JSON validation.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
+- `src/lib/wled.ts` — optional WLED answer colors: SecureStore settings, label-to-color
+  mapping, matrix/strip segment payload, and best-effort local LAN request.
 - `src/lib/models.ts` — OpenRouter model list request and mapping.
 - `src/lib/camera-recovery.ts` — disk recovery for an interrupted camera session.
 - `src/lib/auto-mode.ts` — SecureStore auto-mode flag.
@@ -72,7 +74,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
 - `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`, `ScanModeCard`, `AboutCard`.
+  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`, `ScanModeCard`, `WledCard`,
+  `AboutCard`.
 - `src/theme.ts` — colors, radii, shadow, display font, and shared `plurals`/`formatDuration`
   helpers.
 - `CHANGELOG.md` — release history.
@@ -107,6 +110,12 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   readers. Text buttons use `minHeight` so they grow with font scale; compact fixed-height badges
   cap at `maxFontSizeMultiplier={1.3}`.
 - Do not add fake controls or placeholder UI.
+- WLED answer colors are opt-in in Settings (default off) with an editable host defaulting to
+  `192.168.1.3`. Only answer colors go to the local WLED device; scanned text never goes to WLED.
+  Colors map A–E to red, green, blue, yellow, magenta; unique colors show in A→E order as
+  horizontal bands on a 2D matrix (or equal blocks on a 1D strip) using WLED segments. Requests
+  are best-effort with a short timeout and no user-facing error. `app.json` enables app-wide
+  cleartext HTTP for this, so a native rebuild is required after changing it.
 
 ## Code rules
 

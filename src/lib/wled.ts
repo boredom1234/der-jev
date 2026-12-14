@@ -1,0 +1,288 @@
+import * as SecureStore from 'expo-secure-store';
+import type { AnswerOutcome } from '@/lib/mcq';
+
+export const DEFAULT_WLED_HOST = '192.168.1.3';
+
+const WLED_ENABLED_KEY = 'wled_enabled';
+const WLED_HOST_KEY = 'wled_host';
+const WLED_BRIGHTNESS = 64;
+const WLED_TRANSITION = 3;
+const WLED_REQUEST_TIMEOUT_MS = 1500;
+const HOST_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::(\d{1,5}))?$/;
+
+type ColorKey = 'A' | 'B' | 'C' | 'D' | 'E';
+type Rgb = readonly [number, number, number];
+
+const COLORS: Record<ColorKey, Rgb> = {
+  A: [255, 0, 0],
+  B: [0, 255, 0],
+  C: [0, 0, 255],
+  D: [255, 255, 0],
+  E: [255, 0, 255],
+};
+
+export type WledSettings = {
+  enabled: boolean;
+  host: string;
+};
+
+type WledInfo = {
+  leds?: {
+    count?: unknown;
+    maxseg?: unknown;
+    matrix?: {
+      w?: unknown;
+      h?: unknown;
+    };
+  };
+};
+
+type WledSegment = {
+  id: number;
+  start?: number;
+  stop: number;
+  startY?: number;
+  stopY?: number;
+  col?: Rgb[];
+  fx?: number;
+  on?: boolean;
+  bri?: number;
+  grp?: number;
+  spc?: number;
+  of?: number;
+  rev?: boolean;
+  mi?: boolean;
+  mY?: boolean;
+  rY?: boolean;
+  tp?: boolean;
+};
+
+type WledState = {
+  on: true;
+  bri: number;
+  tt: number;
+  seg: WledSegment[];
+};
+
+const BASE_SEGMENT = {
+  fx: 0,
+  on: true,
+  bri: 255,
+  grp: 1,
+  spc: 0,
+  of: 0,
+  rev: false,
+  mi: false,
+};
+
+const MATRIX_SEGMENT = {
+  mY: false,
+  rY: false,
+  tp: false,
+};
+
+let requestSequence = 0;
+let activeController: AbortController | null = null;
+
+export async function getWledSettings(): Promise<WledSettings> {
+  try {
+    const enabled = await SecureStore.getItemAsync(WLED_ENABLED_KEY);
+    const host = await SecureStore.getItemAsync(WLED_HOST_KEY);
+
+    return {
+      enabled: enabled === 'true',
+      host: normalizeWledHost(host ?? '') ?? DEFAULT_WLED_HOST,
+    };
+  } catch {
+    return { enabled: false, host: DEFAULT_WLED_HOST };
+  }
+}
+
+export async function saveWledEnabled(enabled: boolean): Promise<void> {
+  await SecureStore.setItemAsync(WLED_ENABLED_KEY, enabled ? 'true' : 'false');
+}
+
+export async function saveWledHost(host: string): Promise<void> {
+  await SecureStore.setItemAsync(WLED_HOST_KEY, host.trim());
+}
+
+export function normalizeWledHost(value: string): string | null {
+  const trimmed = value.trim();
+  const match = HOST_PATTERN.exec(trimmed);
+
+  if (!match) {
+    return null;
+  }
+
+  if (match[1] !== undefined) {
+    const port = Number(match[1]);
+
+    if (port < 1 || port > 65535) {
+      return null;
+    }
+  }
+
+  return trimmed;
+}
+
+export function collectAnswerLabels(items: AnswerOutcome[]): string {
+  const labels = new Set<ColorKey>();
+
+  for (const item of items) {
+    const label = item.answer?.option.label.trim().toUpperCase() ?? '';
+
+    if (isColorKey(label)) {
+      labels.add(label);
+    }
+  }
+
+  return [...labels].sort().join('');
+}
+
+export function buildWledState(labels: string, info: WledInfo): WledState | null {
+  const colors = [...new Set(labels)]
+    .filter((label): label is ColorKey => isColorKey(label))
+    .sort()
+    .map((label) => COLORS[label]);
+  const maxSegments = readPositiveInt(info.leds?.maxseg);
+
+  if (colors.length === 0 || maxSegments === null) {
+    return null;
+  }
+
+  const width = readPositiveInt(info.leds?.matrix?.w);
+  const height = readPositiveInt(info.leds?.matrix?.h);
+  const count = readPositiveInt(info.leds?.count);
+
+  const segments =
+    width !== null && height !== null
+      ? buildMatrixSegments(colors, width, height, maxSegments)
+      : count !== null
+        ? buildStripSegments(colors, count, maxSegments)
+        : null;
+
+  if (!segments) {
+    return null;
+  }
+
+  return {
+    on: true,
+    bri: WLED_BRIGHTNESS,
+    tt: WLED_TRANSITION,
+    seg: [...segments, ...buildDeletedSegments(segments.length, maxSegments)],
+  };
+}
+
+export async function syncAnswerColors(labels: string): Promise<void> {
+  if (!labels) {
+    return;
+  }
+
+  const settings = await getWledSettings();
+  const host = normalizeWledHost(settings.host);
+
+  if (!settings.enabled || !host) {
+    return;
+  }
+
+  requestSequence += 1;
+  const sequence = requestSequence;
+  activeController?.abort();
+
+  const controller = new AbortController();
+  activeController = controller;
+  const timeout = setTimeout(() => controller.abort(), WLED_REQUEST_TIMEOUT_MS);
+
+  try {
+    const infoResponse = await fetch(`http://${host}/json/info`, {
+      signal: controller.signal,
+    });
+
+    if (!infoResponse.ok || sequence !== requestSequence) {
+      return;
+    }
+
+    const info = (await infoResponse.json()) as WledInfo;
+
+    if (sequence !== requestSequence) {
+      return;
+    }
+
+    const state = buildWledState(labels, info);
+
+    if (!state) {
+      return;
+    }
+
+    await fetch(`http://${host}/json/state`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (sequence === requestSequence) {
+      console.warn('WLED update failed', error);
+    }
+  } finally {
+    clearTimeout(timeout);
+
+    if (activeController === controller) {
+      activeController = null;
+    }
+  }
+}
+
+function isColorKey(value: string): value is ColorKey {
+  return Object.prototype.hasOwnProperty.call(COLORS, value);
+}
+
+function readPositiveInt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function buildMatrixSegments(
+  colors: Rgb[],
+  width: number,
+  height: number,
+  maxSegments: number
+): WledSegment[] {
+  const bandCount = Math.min(colors.length, maxSegments, height);
+
+  return colors.slice(0, bandCount).map((color, index) => ({
+    ...BASE_SEGMENT,
+    ...MATRIX_SEGMENT,
+    id: index,
+    start: 0,
+    stop: width,
+    startY: Math.floor((index * height) / bandCount),
+    stopY: Math.floor(((index + 1) * height) / bandCount),
+    col: [color],
+  }));
+}
+
+function buildStripSegments(
+  colors: Rgb[],
+  count: number,
+  maxSegments: number
+): WledSegment[] {
+  const blockCount = Math.min(colors.length, maxSegments, count);
+
+  return colors.slice(0, blockCount).map((color, index) => ({
+    ...BASE_SEGMENT,
+    id: index,
+    start: Math.floor((index * count) / blockCount),
+    stop: Math.floor(((index + 1) * count) / blockCount),
+    col: [color],
+  }));
+}
+
+function buildDeletedSegments(startId: number, maxSegments: number): WledSegment[] {
+  const deleted: WledSegment[] = [];
+
+  for (let id = startId; id < maxSegments; id += 1) {
+    deleted.push({ id, stop: 0 });
+  }
+
+  return deleted;
+}

@@ -17,6 +17,7 @@ import { AboutCard } from '@/components/AboutCard';
 import { LimitsCard } from '@/components/LimitsCard';
 import { ModelsCard } from '@/components/ModelsCard';
 import { ScanModeCard } from '@/components/ScanModeCard';
+import { WledCard } from '@/components/WledCard';
 import { getApiKey, removeApiKey, saveApiKey } from '@/lib/api-key';
 import { colors, radii } from '@/theme';
 
@@ -212,6 +213,8 @@ export default function SettingsScreen() {
         <ModelsCard />
 
         <ScanModeCard />
+
+        <WledCard />
 
         <View style={styles.card}>
           <LimitsCard key={keyVersion} />

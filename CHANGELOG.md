@@ -3,6 +3,19 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- Optional WLED answer colors in Settings. When enabled, displayed answers light the WLED matrix
+  with their option colors (A red, B green, C blue, D yellow, E magenta), combining multiple
+  answers into bands. The WLED address is editable and defaults to `192.168.1.3`.
+
+### Changed
+
+- Android builds allow cleartext HTTP so the app can reach a local WLED device. A native rebuild
+  is required.
+
 ## [1.7.2] - 2026-12-13
 
 ### Added
