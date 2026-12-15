@@ -116,10 +116,11 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - WLED answer colors are opt-in in Settings (default off) with an editable host defaulting to
   `192.168.1.3`. Only answer colors go to the local WLED device; scanned text never goes to WLED.
   Colors map A–E to red, green, blue, yellow, magenta; unique colors show in A→E order as
-  horizontal bands on a 2D matrix (or equal blocks on a 1D strip) using WLED segments. The lights
-  turn off 3.5 seconds after the latest answer colors. Requests are best-effort with a 4s timeout,
-  one retry, cached `/json/info`, and no user-facing error. `app.json` enables app-wide cleartext
-  HTTP for this, so a native rebuild is required after changing it.
+  horizontal bands on a 2D matrix (or equal blocks on a 1D strip) using WLED segments. Answer
+  brightness is a saved percentage (5, 10, 25, 50, or 100%, default 25%, converted to WLED 0–255).
+  The lights turn off 3.5 seconds after the latest answer colors. Requests are best-effort with a
+  4s timeout, one retry, cached `/json/info`, and no user-facing error. `app.json` enables app-wide
+  cleartext HTTP for this, so a native rebuild is required after changing it.
 
 ## Code rules
 

@@ -9,9 +9,12 @@ import {
   View,
 } from 'react-native';
 import {
+  DEFAULT_WLED_BRIGHTNESS,
   DEFAULT_WLED_HOST,
+  WLED_BRIGHTNESS_OPTIONS,
   getWledSettings,
   normalizeWledHost,
+  saveWledBrightness,
   saveWledEnabled,
   saveWledHost,
 } from '@/lib/wled';
@@ -20,6 +23,7 @@ import { colors, radii } from '@/theme';
 export function WledCard() {
   const [enabled, setEnabled] = useState(false);
   const [host, setHost] = useState(DEFAULT_WLED_HOST);
+  const [brightness, setBrightness] = useState(DEFAULT_WLED_BRIGHTNESS);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -30,6 +34,7 @@ export function WledCard() {
       if (active) {
         setEnabled(settings.enabled);
         setHost(settings.host);
+        setBrightness(settings.brightness);
       }
     });
 
@@ -43,6 +48,13 @@ export function WledCard() {
     setError(null);
     saveWledEnabled(nextEnabled).catch((caught) => {
       console.warn('Could not save WLED setting', caught);
+    });
+  };
+
+  const handleBrightness = (nextBrightness: number) => {
+    setBrightness(nextBrightness);
+    saveWledBrightness(nextBrightness).catch((caught) => {
+      console.warn('Could not save WLED brightness', caught);
     });
   };
 
@@ -124,6 +136,40 @@ export function WledCard() {
             )}
           </Pressable>
           {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <View style={styles.brightnessHeader}>
+            <Text style={styles.brightnessLabel}>Brightness</Text>
+            <Text style={styles.brightnessValue}>{brightness}%</Text>
+          </View>
+          <View style={styles.brightnessOptions}>
+            {WLED_BRIGHTNESS_OPTIONS.map((option) => {
+              const selected = option === brightness;
+
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Brightness ${option} percent`}
+                  accessibilityState={{ selected }}
+                  onPress={() => handleBrightness(option)}
+                  style={({ pressed }) => [
+                    styles.brightnessChip,
+                    selected && styles.brightnessChipSelected,
+                    pressed && styles.brightnessChipPressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.brightnessChipText,
+                      selected && styles.brightnessChipTextSelected,
+                    ]}
+                  >
+                    {option}%
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       ) : null}
     </View>
@@ -206,5 +252,52 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 12,
     lineHeight: 18,
+  },
+  brightnessHeader: {
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brightnessLabel: {
+    color: colors.muted,
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  brightnessValue: {
+    color: colors.ink,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  brightnessOptions: {
+    marginTop: 8,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  brightnessChip: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.raised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brightnessChipSelected: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
+  },
+  brightnessChipPressed: {
+    opacity: 0.75,
+  },
+  brightnessChipText: {
+    color: colors.muted,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  brightnessChipTextSelected: {
+    color: colors.ink,
   },
 });

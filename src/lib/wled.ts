@@ -2,10 +2,12 @@ import * as SecureStore from 'expo-secure-store';
 import type { AnswerOutcome } from '@/lib/mcq';
 
 export const DEFAULT_WLED_HOST = '192.168.1.3';
+export const DEFAULT_WLED_BRIGHTNESS = 25;
+export const WLED_BRIGHTNESS_OPTIONS = [5, 10, 25, 50, 100] as const;
 
 const WLED_ENABLED_KEY = 'wled_enabled';
 const WLED_HOST_KEY = 'wled_host';
-const WLED_BRIGHTNESS = 64;
+const WLED_BRIGHTNESS_KEY = 'wled_brightness';
 const WLED_TRANSITION = 3;
 const WLED_REQUEST_TIMEOUT_MS = 4000;
 const WLED_HOLD_MS = 3500;
@@ -27,6 +29,7 @@ const COLORS: Record<ColorKey, Rgb> = {
 export type WledSettings = {
   enabled: boolean;
   host: string;
+  brightness: number;
 };
 
 type WledInfo = {
@@ -102,13 +105,19 @@ export async function getWledSettings(): Promise<WledSettings> {
   try {
     const enabled = await SecureStore.getItemAsync(WLED_ENABLED_KEY);
     const host = await SecureStore.getItemAsync(WLED_HOST_KEY);
+    const brightness = await SecureStore.getItemAsync(WLED_BRIGHTNESS_KEY);
 
     return {
       enabled: enabled === 'true',
       host: normalizeWledHost(host ?? '') ?? DEFAULT_WLED_HOST,
+      brightness: normalizeWledBrightness(brightness) ?? DEFAULT_WLED_BRIGHTNESS,
     };
   } catch {
-    return { enabled: false, host: DEFAULT_WLED_HOST };
+    return {
+      enabled: false,
+      host: DEFAULT_WLED_HOST,
+      brightness: DEFAULT_WLED_BRIGHTNESS,
+    };
   }
 }
 
@@ -118,6 +127,24 @@ export async function saveWledEnabled(enabled: boolean): Promise<void> {
 
 export async function saveWledHost(host: string): Promise<void> {
   await SecureStore.setItemAsync(WLED_HOST_KEY, host.trim());
+}
+
+export async function saveWledBrightness(brightness: number): Promise<void> {
+  await SecureStore.setItemAsync(WLED_BRIGHTNESS_KEY, String(brightness));
+}
+
+export function normalizeWledBrightness(value: string | null): number | null {
+  if (value === null) {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+    return null;
+  }
+
+  return parsed;
 }
 
 export function normalizeWledHost(value: string): string | null {
@@ -153,7 +180,11 @@ export function collectAnswerLabels(items: AnswerOutcome[]): string {
   return [...labels].sort().join('');
 }
 
-export function buildWledState(labels: string, info: WledInfo): WledState | null {
+export function buildWledState(
+  labels: string,
+  info: WledInfo,
+  brightness: number
+): WledState | null {
   const colors = [...new Set(labels)]
     .filter((label): label is ColorKey => isColorKey(label))
     .sort()
@@ -179,9 +210,11 @@ export function buildWledState(labels: string, info: WledInfo): WledState | null
     return null;
   }
 
+  const bri = Math.min(255, Math.max(1, Math.round((brightness / 100) * 255)));
+
   return {
     on: true,
-    bri: WLED_BRIGHTNESS,
+    bri,
     tt: WLED_TRANSITION,
     seg: [...segments, ...buildDeletedSegments(segments.length, maxSegments)],
   };
@@ -206,7 +239,7 @@ export async function syncAnswerColors(labels: string): Promise<void> {
 
   await runWithRetry(sequence, async (signal) => {
     const info = await getWledInfo(host, signal);
-    const state = buildWledState(labels, info);
+    const state = buildWledState(labels, info, settings.brightness);
 
     if (state) {
       await postWledState(host, state, signal);
