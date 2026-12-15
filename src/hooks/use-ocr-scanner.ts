@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { recognizeText } from 'rn-mlkit-ocr';
 import { getAutoMode } from '@/lib/auto-mode';
-import {
-  clearCameraMarker,
-  findInterruptedCameraPhoto,
-  markCameraStarted,
-} from '@/lib/camera-recovery';
+import type { CropSource } from '@/lib/crop';
+import { prepareImage } from '@/lib/image';
 
 export type ScanStatus = 'idle' | 'scanning' | 'ready' | 'empty' | 'error';
+
+export type CapturedPhoto = {
+  uri: string;
+  width: number;
+  height: number;
+};
 
 const NATIVE_MODULE_HINT =
   "This build can't load the OCR engine. rn-mlkit-ocr is a native module, so it needs a development build — run `npx expo run:android` instead of using Expo Go.";
@@ -19,7 +21,6 @@ const pickerOptions: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
   quality: 1,
   exif: false,
-  allowsEditing: true,
 };
 
 function describeOcrError(error: unknown) {
@@ -41,6 +42,8 @@ export function useOcrScanner() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [autoAnswerPending, setAutoAnswerPending] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cropSource, setCropSource] = useState<CropSource | null>(null);
 
   const requestId = useRef(0);
   const presentedUri = useRef<string | null>(null);
@@ -80,29 +83,6 @@ export function useOcrScanner() {
     }
   }, []);
 
-  const prepareImage = useCallback(async (uri: string, width?: number) => {
-    try {
-      const context = ImageManipulator.manipulate(uri);
-
-      // Normalize to a reasonably sized JPEG. This also converts HEIC/HEIF
-      // photos into a format ML Kit can decode reliably.
-      if (!width || width > 2560) {
-        context.resize({ width: 2560, height: null });
-      }
-
-      const rendered = await context.renderAsync();
-      const saved = await rendered.saveAsync({
-        format: SaveFormat.JPEG,
-        compress: 0.92,
-      });
-
-      return saved.uri;
-    } catch (caught) {
-      console.warn('Image preparation failed; falling back to the original file', caught);
-      return uri;
-    }
-  }, []);
-
   const applyAsset = useCallback(
     async (uri: string, width?: number) => {
       const id = ++requestId.current;
@@ -123,18 +103,20 @@ export function useOcrScanner() {
       setOcrUri(preparedUri);
       void read(preparedUri);
     },
-    [prepareImage, read]
+    [read]
   );
 
-  const applyPickerResult = useCallback(
-    (result: ImagePicker.ImagePickerResult) => {
-      const asset = result.canceled ? null : result.assets[0];
-
-      if (asset) {
-        void applyAsset(asset.uri, asset.width);
-      }
+  const applyPreparedImage = useCallback(
+    (uri: string) => {
+      presentedUri.current = uri;
+      setImageUri(uri);
+      setOcrUri(uri);
+      setText('');
+      setError(null);
+      setStatus('scanning');
+      void read(uri);
     },
-    [applyAsset]
+    [read]
   );
 
   const recoverPendingPhoto = useCallback(async () => {
@@ -142,7 +124,6 @@ export function useOcrScanner() {
       return;
     }
 
-    // Android may restart the app behind the Camera app; wait until it is visible again.
     if (AppState.currentState !== 'active') {
       return;
     }
@@ -151,54 +132,40 @@ export function useOcrScanner() {
 
     try {
       const result = await ImagePicker.getPendingResultAsync();
-      let applied = false;
 
-      if (result && !('code' in result)) {
-        const asset = result.canceled ? null : result.assets[0];
-
-        // Expo keeps the last successful pick cached, so skip a photo already on screen.
-        if (asset && asset.uri !== presentedUri.current) {
-          await applyAsset(asset.uri, asset.width);
-          applied = true;
-        }
-      }
-
-      if (applied) {
+      if (!result) {
         return;
       }
 
-      const recovery = findInterruptedCameraPhoto();
-
-      if (recovery === 'empty') {
-        if (!presentedUri.current) {
-          setError('Android closed the app before the photo was saved. Take it again.');
-          setStatus('error');
-        }
-
-        return;
-      }
-
-      if (recovery) {
-        autoAnswer.current = recovery.auto;
-        setNotice('Recovered the photo from before Android closed the app.');
-        await applyAsset(recovery.uri);
-        return;
-      }
-
-      if (result && 'code' in result) {
+      if ('code' in result) {
         console.warn('Could not recover the last photo', result.message);
 
         if (!presentedUri.current) {
           setError("The last photo couldn't be recovered. Take it again.");
           setStatus('error');
         }
+
+        return;
+      }
+
+      const asset = result.canceled ? null : result.assets[0];
+
+      if (asset && asset.uri !== presentedUri.current) {
+        autoAnswer.current = false;
+        setNotice('Recovered the photo from before Android closed the app.');
+        setCropSource({
+          uri: asset.uri,
+          width: asset.width,
+          height: asset.height,
+          origin: 'gallery',
+        });
       }
     } catch (caught) {
       console.warn('Could not read the pending photo result', caught);
     } finally {
       recovering.current = false;
     }
-  }, [applyAsset]);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -218,47 +185,60 @@ export function useOcrScanner() {
     return () => subscription.remove();
   }, [recoverPendingPhoto]);
 
-  const scanWithCamera = useCallback(async () => {
+  const openCamera = useCallback(() => {
+    autoAnswer.current = false;
     setError(null);
     setNotice(null);
+    setCameraOpen(true);
+  }, []);
 
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
+  const closeCamera = useCallback(() => {
+    setCameraOpen(false);
+  }, []);
 
-      if (!permission.granted) {
-        Alert.alert(
-          'Camera access needed',
-          'Allow camera access so Der Jev can scan questions and text from your photos.',
-          [
-            { text: 'Not now', style: 'cancel' },
-            { text: 'Open settings', onPress: () => void Linking.openSettings() },
-          ]
-        );
+  const capturePhoto = useCallback(
+    async (photo: CapturedPhoto) => {
+      const autoMode = await getAutoMode();
+
+      setCameraOpen(false);
+
+      if (autoMode) {
+        autoAnswer.current = true;
+        await applyAsset(photo.uri, photo.width);
         return;
       }
 
-      const autoMode = await getAutoMode();
+      autoAnswer.current = false;
+      setCropSource({
+        uri: photo.uri,
+        width: photo.width,
+        height: photo.height,
+        origin: 'camera',
+      });
+    },
+    [applyAsset]
+  );
 
-      pickerInFlight.current = true;
-      markCameraStarted(autoMode);
+  const confirmCrop = useCallback(
+    (uri: string) => {
+      setCropSource(null);
+      autoAnswer.current = false;
+      applyPreparedImage(uri);
+    },
+    [applyPreparedImage]
+  );
 
-      try {
-        const result = await ImagePicker.launchCameraAsync({
-          ...pickerOptions,
-          allowsEditing: !autoMode,
-        });
+  const cancelCrop = useCallback(() => {
+    const origin = cropSource?.origin;
 
-        autoAnswer.current = autoMode && !result.canceled;
-        applyPickerResult(result);
-      } finally {
-        clearCameraMarker();
-        pickerInFlight.current = false;
-      }
-    } catch (caught) {
-      console.warn('Camera failed', caught);
-      Alert.alert('Camera unavailable', 'The camera could not be opened. Please try again.');
+    setCropSource(null);
+
+    if (origin === 'camera') {
+      setCameraOpen(true);
+    } else if (origin === 'gallery') {
+      setNotice(null);
     }
-  }, [applyPickerResult]);
+  }, [cropSource]);
 
   const pickFromLibrary = useCallback(async () => {
     autoAnswer.current = false;
@@ -269,7 +249,17 @@ export function useOcrScanner() {
       pickerInFlight.current = true;
 
       try {
-        applyPickerResult(await ImagePicker.launchImageLibraryAsync(pickerOptions));
+        const result = await ImagePicker.launchImageLibraryAsync(pickerOptions);
+        const asset = result.canceled ? null : result.assets[0];
+
+        if (asset) {
+          setCropSource({
+            uri: asset.uri,
+            width: asset.width,
+            height: asset.height,
+            origin: 'gallery',
+          });
+        }
       } finally {
         pickerInFlight.current = false;
       }
@@ -277,7 +267,7 @@ export function useOcrScanner() {
       console.warn('Image picker failed', caught);
       Alert.alert('Photos unavailable', 'Your photo library could not be opened. Please try again.');
     }
-  }, [applyPickerResult]);
+  }, []);
 
   const retry = useCallback(() => {
     if (ocrUri) {
@@ -295,6 +285,8 @@ export function useOcrScanner() {
     setError(null);
     setNotice(null);
     setAutoAnswerPending(false);
+    setCameraOpen(false);
+    setCropSource(null);
     setStatus('idle');
   }, []);
 
@@ -307,9 +299,15 @@ export function useOcrScanner() {
     error,
     notice,
     autoAnswerPending,
+    cameraOpen,
+    cropSource,
     consumeAutoAnswer,
     isBusy: status === 'scanning',
-    scanWithCamera,
+    openCamera,
+    closeCamera,
+    capturePhoto,
+    confirmCrop,
+    cancelCrop,
     pickFromLibrary,
     retry,
     clear,

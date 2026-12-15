@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionBar } from '@/components/ActionBar';
 import { AnswerCard } from '@/components/AnswerCard';
 import { BrandBar } from '@/components/BrandBar';
+import { CameraModal } from '@/components/CameraModal';
+import { CropModal } from '@/components/CropModal';
 import { ScanSheet } from '@/components/ScanSheet';
 import { useAnswer } from '@/hooks/use-answer';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
@@ -159,8 +161,20 @@ export default function HomeScreen() {
       <ActionBar
         isBusy={scanner.isBusy}
         hasImage={scanner.imageUri !== null}
-        onCamera={scanner.scanWithCamera}
+        onCamera={scanner.openCamera}
         onGallery={scanner.pickFromLibrary}
+      />
+
+      <CameraModal
+        visible={scanner.cameraOpen}
+        onClose={scanner.closeCamera}
+        onCaptured={scanner.capturePhoto}
+      />
+
+      <CropModal
+        source={scanner.cropSource}
+        onCancel={scanner.cancelCrop}
+        onConfirm={scanner.confirmCrop}
       />
     </SafeAreaView>
   );

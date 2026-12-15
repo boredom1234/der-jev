@@ -26,8 +26,16 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Der Jev needs camera access to scan questions and text from your photos.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Der Jev needs camera access to scan questions and text from your photos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ],
       [

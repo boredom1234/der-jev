@@ -9,8 +9,9 @@ and Jev 1.14 chooses answers through OpenRouter.
 ## Features
 
 - On-device OCR for English text.
+- Themed in-app camera and crop screen.
 - Manual crop before OCR.
-- Auto mode: take a photo and get the answer without cropping or tapping Answer.
+- Auto mode: one shutter tap takes a photo and gets the answer without cropping or tapping Answer.
 - Multiple-choice question extraction with a selectable reader model.
 - Jev 1.14 answers with per-option probabilities and per-question retry.
 - Live OpenRouter limits in Settings: free-model remaining, key budget, and reset time.
@@ -21,6 +22,8 @@ and Jev 1.14 chooses answers through OpenRouter.
 
 - Expo SDK 58, React Native 0.88, TypeScript, Expo Router.
 - Google ML Kit via `rn-mlkit-ocr` with the bundled Latin model.
+- `expo-camera` for the in-app camera, `expo-image-picker` for gallery picks, and
+  `expo-image-manipulator` for cropping and JPEG normalization.
 - OpenRouter: selectable reader (default `meta/muse-ember-1.1:free`) and `typesafe/jev-1.14`
   decider.
 - `expo-secure-store` for the OpenRouter key and the reader model choice.
@@ -65,28 +68,31 @@ before distributing the app.
 ## How it works
 
 - `src/app/index.tsx` — the home screen: top bar, hero, scan sheet, action bar.
-- `src/hooks/use-ocr-scanner.ts` — camera/gallery picking, image normalization, OCR calls,
-  loading and error state.
+- `src/hooks/use-ocr-scanner.ts` — camera/gallery flow state, crop confirmation, image
+  normalization, recovery, OCR calls, loading and error state.
+- `src/components/CameraModal.tsx` — themed in-app camera with permissions, torch, and shutter.
+- `src/components/CropModal.tsx` — themed crop screen with draggable box and corner handles.
+- `src/lib/crop.ts` — crop rectangle math and source-pixel conversion.
+- `src/lib/image.ts` — image normalization and cropping helpers.
 - `src/hooks/use-answer.ts` — two-stage reader + Jev requests, phases, cache, timeout.
 - `src/lib/mcq.ts` — question/option types and normalization.
 - `src/lib/reader.ts` — text reader that extracts questions and options.
 - `src/lib/reader-model.ts` — saved reader model choice.
 - `src/lib/models.ts` — OpenRouter model list with search, sort, and paging.
 - `src/lib/auto-mode.ts` — saved auto-mode flag.
-- `src/lib/camera-recovery.ts` — restores a camera photo when Android kills the app mid-capture.
 - `src/lib/jev.ts` — Jev Decisions API client and answer mapping.
 - `src/lib/openrouter.ts` — shared OpenRouter HTTP and error layer.
 - `src/lib/api-key.ts` — encrypted OpenRouter key storage.
 - `src/components/` - `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`.
+  `QuestionAnswer`, `ActionBar`, `CameraModal`, `CropModal`, `ModelsCard`, `LimitsCard`.
 - `src/app/settings.tsx` — API key setup, models, live limits, and privacy notes.
 - `src/app/reader-model.tsx` — reader model picker with search and sorting.
 - `src/theme.ts` — colors, radii, the floating shadow, and the display font name.
 
 Every picked image is normalized to a resized JPEG with `expo-image-manipulator` before it is
 passed to ML Kit. That converts Samsung HEIC photos, strips unusual URI encodings, and keeps very
-large camera images from overwhelming the recognizer. Gallery picks and camera shots open the
-system crop screen first, so you can trim away anything outside the question before OCR runs.
+large camera images from overwhelming the recognizer. Camera shots and gallery picks open the
+in-app crop screen first, so you can trim away anything outside the question before OCR runs.
 
 The interface uses a dark charcoal palette with a coral accent. The hero heading is set in
 Newsreader, bundled through `@expo-google-fonts/newsreader`; everything else uses the system sans
@@ -138,16 +144,12 @@ API's `q` parameter. The choice is stored on the device; **Reset to default** re
 
 ### Auto mode
 
-Settings → Scanning → **Auto mode** makes the camera button a one-shot flow: take a photo and the
-app reads it, extracts the questions, asks Jev, and scrolls to the answer. It skips the crop screen
-and the **Answer with Jev** tap.
+Settings → Scanning → **Auto mode** makes the camera button a one-shot flow: tap the in-app shutter
+once and the app reads the photo, extracts the questions, asks Jev, and scrolls to the answer. It
+skips the crop screen, the external Camera confirm screen, and the **Answer with Jev** tap.
 
-- The Camera app still opens and asks you to confirm the shot; Android does not allow the app to
-  press its shutter.
 - Skipping the crop means OCR reads the whole frame, so keep the question large and centered.
 - Gallery picks are unchanged: they keep the crop screen and the manual answer.
-- A photo restored after Android closed the app also auto-answers if the cancelled session was in
-  auto mode.
 - The flag is stored on the device and survives restarts.
 
 ### API key
@@ -162,8 +164,8 @@ are billed to your OpenRouter account.
 - Multiple questions per image are supported, up to ten.
 - If one question fails, the others stay visible; retry the failed question individually.
 - The reader works from scanned text only. Radio buttons and layout that OCR drops cannot be recovered.
-- If Android closes the app while the camera is open, the photo is restored on the next start within
-  two minutes. A restored photo can be uncropped.
+- If Android closes the app during the system gallery picker, the pending gallery image is
+  recovered into the crop screen. An unsaved in-app camera shot is not recovered.
 - Auto mode skips the crop, so OCR quality depends on how tightly you frame the question.
 - A paid reader is billed per request; the picker shows each model's price.
 - Only models that support strict structured output are listed. If a model still cannot route, the
@@ -200,7 +202,8 @@ npm run android
 ```
 
 The app requests camera permission only. Photo selection uses the system picker, so no storage
-permission is required. Microphone permission is explicitly disabled in the image picker config.
+permission is required. Microphone permission is explicitly disabled in the camera and image
+picker config.
 
 ### Release minification
 

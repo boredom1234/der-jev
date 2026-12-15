@@ -13,9 +13,9 @@ OpenRouter.
     options from scanned text.
   - Decider: `typesafe/jev-1.14` — returns a typed choice and probabilities.
 - `expo-secure-store` for the user's OpenRouter API key and the reader model choice.
-- `expo-image-manipulator` for JPEG normalization.
-- `expo-image-picker` for camera/gallery and the manual crop screen.
-- `expo-file-system` for the camera recovery marker and cache scan.
+- `expo-camera` for the in-app camera screen and photo capture.
+- `expo-image-manipulator` for JPEG normalization and cropping.
+- `expo-image-picker` for gallery picking only (no system camera or system crop UI).
 - `expo-constants` for the app version and build shown in the About card. `expo-constants` and
   `expo-linking` are required peers of `expo-router`; do not remove them as unused.
 
@@ -59,23 +59,24 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/app/settings.tsx` — API key, models, scanning, limits, privacy, and About/version.
 - `src/app/reader-model.tsx` — reader model picker with search and sorting.
 - `src/app/_layout.tsx` — root layout, font loading, status bar.
-- `src/hooks/use-ocr-scanner.ts` — camera/gallery, conditional crop, auto mode, image
-  normalization, ML Kit OCR.
+- `src/hooks/use-ocr-scanner.ts` — in-app camera/gallery modal state, crop confirmation, auto mode,
+  image normalization, gallery pending-result recovery, ML Kit OCR.
 - `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout, and per-call timings.
 - `src/lib/reader.ts` — reader request, default model, and JSON validation.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/wled.ts` — optional WLED answer colors: SecureStore settings, label-to-color
   mapping, matrix/strip segment payload, and best-effort local LAN request.
 - `src/lib/models.ts` — OpenRouter model list request and mapping.
-- `src/lib/camera-recovery.ts` — disk recovery for an interrupted camera session.
+- `src/lib/crop.ts` — normalized crop rectangle math and source-pixel conversion.
+- `src/lib/image.ts` — shared JPEG normalization for uncropped and cropped images.
 - `src/lib/auto-mode.ts` — SecureStore auto-mode flag.
 - `src/lib/jev.ts` — Jev Decisions request and answer mapping.
 - `src/lib/openrouter.ts` — shared HTTP and error layer.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
 - `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`, `ModelsCard`, `LimitsCard`, `ScanModeCard`, `WledCard`,
-  `AboutCard`.
+  `QuestionAnswer`, `ActionBar`, `CameraModal`, `CropModal`, `ModelsCard`, `LimitsCard`,
+  `ScanModeCard`, `WledCard`, `AboutCard`.
 - `src/theme.ts` — colors, radii, shadow, display font, and shared `plurals`/`formatDuration`
   helpers.
 - `CHANGELOG.md` — release history.
@@ -93,9 +94,11 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - The reader model list comes from `GET /api/v1/models` and needs no API key.
 - A selected model can still fail routing with a 404 when no provider accepts the request. Show
   OpenRouter's own message; do not hide it behind a generic error.
-- Auto mode is a Settings flag. Camera captures skip the crop screen and answer automatically once
-  OCR is ready; gallery picks stay manual. The Camera app still shows its own confirm screen.
-  Auto mode must not add extra requests when OCR is empty or the capture is cancelled.
+- The camera and crop screens are in-app (`CameraModal`, `CropModal`) and use the app theme. Manual
+  camera shots and gallery picks open the in-app crop screen before OCR.
+- Auto mode is a Settings flag. Camera captures skip the crop screen and answer automatically after
+  one shutter tap; gallery picks stay manual and keep the crop screen. Auto mode must not add extra
+  requests when OCR is empty or the capture is cancelled.
 - Settings shows live OpenRouter limits from `GET /api/v1/key`: free-model requests used/remaining,
   the daily reset, the key/budget remaining, and spend today. The card refreshes when Settings gains
   focus and when the app resumes, so returning from the OpenRouter dashboard updates it.
@@ -148,18 +151,19 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   comes back.
 - The extraction cache is keyed by reader model and scanned text, so changing the model re-reads
   the same scan.
-- The camera writes to `<cache>/ImagePicker/`. Before launching it, the app writes a
-  `<cache>/camera-flow.json` marker. A start within two minutes restores the newest camera file and
-  clears the marker. Android can kill the app process while the Camera app is in front, so the
-  in-memory pending result alone is not enough. The marker is kept until a photo is recovered or it
-  expires; a transient restart behind the camera must not consume it. A restored photo can be
-  uncropped and is announced with a notice; if no photo was saved, the app says so. The marker also
-  stores the auto-mode flag so a restored photo keeps auto-answering.
-- Auto mode is read at capture time. The camera call uses `allowsEditing: !autoMode`; the gallery
-  call keeps editing. `useOcrScanner` sets `autoAnswerPending` when OCR finds text, `index.tsx`
-  consumes it once with a ref guard, calls `answer.ask`, and scrolls to the **answer card** with
+- The in-app camera does not leave the app, so there is no external-camera crash marker. Gallery
+  picks still use `ImagePicker.getPendingResultAsync()`; if Android restarts the app during the
+  system picker, a recovered asset opens in the crop screen with a notice. A camera shot lost to
+  process death is not recovered.
+- Auto mode is read at capture time in `capturePhoto`. Auto camera captures call `applyAsset` on
+  the full photo; manual camera and gallery picks open `CropModal`, then `confirmCrop` applies the
+  cropped JPEG. `useOcrScanner` sets `autoAnswerPending` when OCR finds text, `index.tsx` consumes
+  it once with a ref guard, calls `answer.ask`, and scrolls to the **answer card** with
   `measureLayout` + `scrollTo` (not `scrollToEnd`, which lands on the scanned text). Do not trigger
-  an answer when OCR is empty or the picker was cancelled.
+  an answer when OCR is empty or the capture/picker was cancelled.
+- `CropModal` keeps the crop rectangle normalized to the source image so it stays correct at any
+  screen size. `toImageCrop` converts it to source pixels before `expo-image-manipulator` crops.
+  Gallery images with EXIF rotation must be checked on device after changing crop math.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
   model. Do not switch it to chat completions.
 - Reader responses are validated and normalized in `src/lib/mcq.ts`.

@@ -7,6 +7,8 @@ All notable changes to Der Jev are documented here. The format is based on
 
 ### Added
 
+- Themed in-app camera and crop screen. Manual camera shots and gallery picks open the crop screen.
+  Auto mode now answers after one in-app shutter tap with no external Camera confirm screen.
 - Optional WLED answer colors in Settings. When enabled, displayed answers light the WLED matrix
   for 3.5 seconds with their option colors (A red, B green, C blue, D yellow, E magenta),
   combining multiple answers into bands. The WLED address is editable and defaults to
@@ -14,6 +16,8 @@ All notable changes to Der Jev are documented here. The format is based on
 
 ### Changed
 
+- Replaced external camera and system crop flows with in-app screens. Removed external-camera
+  crash-marker recovery; recovered gallery picks now open in the crop screen.
 - Android builds allow cleartext HTTP so the app can reach a local WLED device. A native rebuild
   is required.
 

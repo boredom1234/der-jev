@@ -36,7 +36,7 @@ export function ScanModeCard() {
           <Text style={styles.label}>Auto mode</Text>
           <Text style={styles.description}>
             Taking a photo answers automatically: the crop screen is skipped and you do not tap
-            Answer. The Camera app still asks you to confirm the shot. Needs an OpenRouter key.
+            Answer. Needs an OpenRouter key.
           </Text>
         </View>
         <Switch
