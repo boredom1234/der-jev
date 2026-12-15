@@ -3,7 +3,7 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
-## [Unreleased]
+## [1.8.0] - 2026-12-16
 
 ### Added
 
@@ -12,7 +12,7 @@ All notable changes to Der Jev are documented here. The format is based on
 - Optional WLED answer colors in Settings. When enabled, displayed answers light the WLED matrix
   for 3.5 seconds with their option colors (A red, B green, C blue, D yellow, E magenta),
   combining multiple answers into bands. The WLED address is editable and defaults to
-  `192.168.1.3`. Brightness is configurable with a 1%–100% slider in Settings (default 25%).
+  `192.168.1.3`. Brightness is configurable with a 1%-100% slider in Settings (default 25%).
   Local requests retry once and cache device info for reliability.
 
 ### Changed
@@ -21,6 +21,7 @@ All notable changes to Der Jev are documented here. The format is based on
   crash-marker recovery; recovered gallery picks now open in the crop screen.
 - Android builds allow cleartext HTTP so the app can reach a local WLED device. A native rebuild
   is required.
+- Bumped the app to 1.8.0 (versionCode 16).
 
 ## [1.7.2] - 2026-12-13
 

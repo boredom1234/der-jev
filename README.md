@@ -15,6 +15,7 @@ and Jev 1.14 chooses answers through OpenRouter.
 - Multiple-choice question extraction with a selectable reader model.
 - Jev 1.14 answers with per-option probabilities and per-question retry.
 - Live OpenRouter limits in Settings: free-model remaining, key budget, and reset time.
+- Optional WLED answer colors: light a local WLED matrix with the colors of the displayed answers.
 - API key stored with Expo SecureStore.
 - Android-only dark UI.
 
@@ -146,11 +147,20 @@ API's `q` parameter. The choice is stored on the device; **Reset to default** re
 
 Settings → Scanning → **Auto mode** makes the camera button a one-shot flow: tap the in-app shutter
 once and the app reads the photo, extracts the questions, asks Jev, and scrolls to the answer. It
-skips the crop screen, the external Camera confirm screen, and the **Answer with Jev** tap.
+skips the crop screen and the **Answer with Jev** tap.
 
 - Skipping the crop means OCR reads the whole frame, so keep the question large and centered.
 - Gallery picks are unchanged: they keep the crop screen and the manual answer.
 - The flag is stored on the device and survives restarts.
+
+### WLED answer colors
+
+Settings → WLED → **Answer colors** optionally lights a local WLED device when answers appear.
+Choose the device address (default `192.168.1.3`) and a 1%-100% brightness slider (default 25%).
+Option colors map A red, B green, C blue, D yellow, and E magenta; multiple displayed answers show
+as horizontal bands on a 2D matrix (or equal blocks on a 1D strip), and the lights turn off after
+3.5 seconds. Only the answer colors are sent to the local WLED device; scanned text never leaves the
+phone for WLED.
 
 ### API key
 
