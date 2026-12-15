@@ -3,7 +3,6 @@ import type { AnswerOutcome } from '@/lib/mcq';
 
 export const DEFAULT_WLED_HOST = '192.168.1.3';
 export const DEFAULT_WLED_BRIGHTNESS = 25;
-export const WLED_BRIGHTNESS_OPTIONS = [5, 10, 25, 50, 100] as const;
 
 const WLED_ENABLED_KEY = 'wled_enabled';
 const WLED_HOST_KEY = 'wled_host';

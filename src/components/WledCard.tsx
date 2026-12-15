@@ -8,10 +8,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { BrightnessSlider } from '@/components/BrightnessSlider';
 import {
   DEFAULT_WLED_BRIGHTNESS,
   DEFAULT_WLED_HOST,
-  WLED_BRIGHTNESS_OPTIONS,
   getWledSettings,
   normalizeWledHost,
   saveWledBrightness,
@@ -51,7 +51,7 @@ export function WledCard() {
     });
   };
 
-  const handleBrightness = (nextBrightness: number) => {
+  const handleBrightnessComplete = (nextBrightness: number) => {
     setBrightness(nextBrightness);
     saveWledBrightness(nextBrightness).catch((caught) => {
       console.warn('Could not save WLED brightness', caught);
@@ -141,35 +141,11 @@ export function WledCard() {
             <Text style={styles.brightnessLabel}>Brightness</Text>
             <Text style={styles.brightnessValue}>{brightness}%</Text>
           </View>
-          <View style={styles.brightnessOptions}>
-            {WLED_BRIGHTNESS_OPTIONS.map((option) => {
-              const selected = option === brightness;
-
-              return (
-                <Pressable
-                  key={option}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Brightness ${option} percent`}
-                  accessibilityState={{ selected }}
-                  onPress={() => handleBrightness(option)}
-                  style={({ pressed }) => [
-                    styles.brightnessChip,
-                    selected && styles.brightnessChipSelected,
-                    pressed && styles.brightnessChipPressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.brightnessChipText,
-                      selected && styles.brightnessChipTextSelected,
-                    ]}
-                  >
-                    {option}%
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <BrightnessSlider
+            value={brightness}
+            onChange={setBrightness}
+            onChangeComplete={handleBrightnessComplete}
+          />
         </View>
       ) : null}
     </View>
@@ -268,36 +244,5 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 12.5,
     fontWeight: '600',
-  },
-  brightnessOptions: {
-    marginTop: 8,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  brightnessChip: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brightnessChipSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSoft,
-  },
-  brightnessChipPressed: {
-    opacity: 0.75,
-  },
-  brightnessChipText: {
-    color: colors.muted,
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  brightnessChipTextSelected: {
-    color: colors.ink,
   },
 });
