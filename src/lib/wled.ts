@@ -7,7 +7,10 @@ const WLED_ENABLED_KEY = 'wled_enabled';
 const WLED_HOST_KEY = 'wled_host';
 const WLED_BRIGHTNESS = 64;
 const WLED_TRANSITION = 3;
-const WLED_REQUEST_TIMEOUT_MS = 1500;
+const WLED_REQUEST_TIMEOUT_MS = 4000;
+const WLED_HOLD_MS = 3500;
+const WLED_RETRY_DELAY_MS = 250;
+const WLED_MAX_ATTEMPTS = 2;
 const HOST_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::(\d{1,5}))?$/;
 
 type ColorKey = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -64,6 +67,15 @@ type WledState = {
   seg: WledSegment[];
 };
 
+type WledOffState = {
+  on: false;
+  tt: number;
+};
+
+type WledResponse = {
+  error?: unknown;
+};
+
 const BASE_SEGMENT = {
   fx: 0,
   on: true,
@@ -81,6 +93,8 @@ const MATRIX_SEGMENT = {
   tp: false,
 };
 
+let cachedInfo: { host: string; info: WledInfo } | null = null;
+let offTimer: ReturnType<typeof setTimeout> | null = null;
 let requestSequence = 0;
 let activeController: AbortController | null = null;
 
@@ -187,50 +201,134 @@ export async function syncAnswerColors(labels: string): Promise<void> {
 
   requestSequence += 1;
   const sequence = requestSequence;
+  clearOffTimer();
   activeController?.abort();
 
-  const controller = new AbortController();
-  activeController = controller;
-  const timeout = setTimeout(() => controller.abort(), WLED_REQUEST_TIMEOUT_MS);
-
-  try {
-    const infoResponse = await fetch(`http://${host}/json/info`, {
-      signal: controller.signal,
-    });
-
-    if (!infoResponse.ok || sequence !== requestSequence) {
-      return;
-    }
-
-    const info = (await infoResponse.json()) as WledInfo;
-
-    if (sequence !== requestSequence) {
-      return;
-    }
-
+  await runWithRetry(sequence, async (signal) => {
+    const info = await getWledInfo(host, signal);
     const state = buildWledState(labels, info);
 
-    if (!state) {
-      return;
+    if (state) {
+      await postWledState(host, state, signal);
+    }
+  });
+
+  if (sequence === requestSequence) {
+    scheduleWledOff(host, sequence);
+  }
+}
+
+async function runWithRetry(
+  sequence: number,
+  request: (signal: AbortSignal) => Promise<void>
+): Promise<boolean> {
+  for (let attempt = 1; attempt <= WLED_MAX_ATTEMPTS; attempt += 1) {
+    if (sequence !== requestSequence) {
+      return false;
     }
 
-    await fetch(`http://${host}/json/state`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state),
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (sequence === requestSequence) {
-      console.warn('WLED update failed', error);
-    }
-  } finally {
-    clearTimeout(timeout);
+    const controller = new AbortController();
+    activeController = controller;
+    const timeout = setTimeout(() => controller.abort(), WLED_REQUEST_TIMEOUT_MS);
 
-    if (activeController === controller) {
-      activeController = null;
+    try {
+      await request(controller.signal);
+      return true;
+    } catch (error) {
+      cachedInfo = null;
+
+      if (sequence !== requestSequence) {
+        return false;
+      }
+
+      if (attempt === WLED_MAX_ATTEMPTS) {
+        console.warn('WLED request failed', error);
+        return false;
+      }
+
+      await sleep(WLED_RETRY_DELAY_MS);
+    } finally {
+      clearTimeout(timeout);
+
+      if (activeController === controller) {
+        activeController = null;
+      }
     }
   }
+
+  return false;
+}
+
+async function getWledInfo(host: string, signal: AbortSignal): Promise<WledInfo> {
+  if (cachedInfo?.host === host) {
+    return cachedInfo.info;
+  }
+
+  const response = await fetch(`http://${host}/json/info`, { signal });
+
+  if (!response.ok) {
+    throw new Error(`WLED info request failed (${response.status})`);
+  }
+
+  const info = (await response.json()) as WledInfo;
+  cachedInfo = { host, info };
+  return info;
+}
+
+async function postWledState(
+  host: string,
+  state: WledState | WledOffState,
+  signal: AbortSignal
+): Promise<void> {
+  const response = await fetch(`http://${host}/json/state`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`WLED state request failed (${response.status})`);
+  }
+
+  const error = await readWledError(response);
+
+  if (error !== null) {
+    throw new Error(`WLED rejected the update (${String(error)})`);
+  }
+}
+
+async function readWledError(response: Response): Promise<unknown> {
+  try {
+    const body = (await response.json()) as WledResponse;
+    return body?.error ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function scheduleWledOff(host: string, sequence: number): void {
+  clearOffTimer();
+  offTimer = setTimeout(() => {
+    offTimer = null;
+
+    if (sequence === requestSequence) {
+      void runWithRetry(sequence, (signal) =>
+        postWledState(host, { on: false, tt: WLED_TRANSITION }, signal)
+      );
+    }
+  }, WLED_HOLD_MS);
+}
+
+function clearOffTimer(): void {
+  if (offTimer) {
+    clearTimeout(offTimer);
+    offTimer = null;
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function isColorKey(value: string): value is ColorKey {

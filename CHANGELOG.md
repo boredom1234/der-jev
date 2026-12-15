@@ -8,8 +8,9 @@ All notable changes to Der Jev are documented here. The format is based on
 ### Added
 
 - Optional WLED answer colors in Settings. When enabled, displayed answers light the WLED matrix
-  with their option colors (A red, B green, C blue, D yellow, E magenta), combining multiple
-  answers into bands. The WLED address is editable and defaults to `192.168.1.3`.
+  for 3.5 seconds with their option colors (A red, B green, C blue, D yellow, E magenta),
+  combining multiple answers into bands. The WLED address is editable and defaults to
+  `192.168.1.3`. Local requests retry once and cache device info for reliability.
 
 ### Changed
 
