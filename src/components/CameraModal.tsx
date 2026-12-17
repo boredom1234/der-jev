@@ -97,7 +97,11 @@ function CameraContent({ onClose, onCaptured }: Omit<Props, 'visible'>) {
     setError(null);
 
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 1, exif: false });
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 1,
+        exif: false,
+        shutterSound: false,
+      });
 
       if (!photo?.uri) {
         throw new Error('The camera did not return a photo.');
@@ -129,6 +133,7 @@ function CameraContent({ onClose, onCaptured }: Omit<Props, 'visible'>) {
             style={StyleSheet.absoluteFill}
             facing="back"
             mode="picture"
+            animateShutter={false}
             enableTorch={torchOn}
             onCameraReady={() => setCameraReady(true)}
             onMountError={() => setError('The camera could not be started. Try again.')}
