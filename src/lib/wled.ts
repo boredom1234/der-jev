@@ -25,6 +25,14 @@ const COLORS: Record<ColorKey, Rgb> = {
   E: [255, 0, 255],
 };
 
+const COLOR_ALIASES: Record<string, ColorKey> = {
+  '1': 'A',
+  '2': 'B',
+  '3': 'C',
+  '4': 'D',
+  '5': 'E',
+};
+
 export type WledSettings = {
   enabled: boolean;
   host: string;
@@ -169,9 +177,9 @@ export function collectAnswerLabels(items: AnswerOutcome[]): string {
   const labels = new Set<ColorKey>();
 
   for (const item of items) {
-    const label = item.answer?.option.label.trim().toUpperCase() ?? '';
+    const label = resolveColorKey(item.answer?.option.label ?? '');
 
-    if (isColorKey(label)) {
+    if (label) {
       labels.add(label);
     }
   }
@@ -185,7 +193,8 @@ export function buildWledState(
   brightness: number
 ): WledState | null {
   const colors = [...new Set(labels)]
-    .filter((label): label is ColorKey => isColorKey(label))
+    .map(resolveColorKey)
+    .filter((label): label is ColorKey => label !== null)
     .sort()
     .map((label) => COLORS[label]);
   const maxSegments = readPositiveInt(info.leds?.maxseg);
@@ -365,6 +374,16 @@ function sleep(ms: number): Promise<void> {
 
 function isColorKey(value: string): value is ColorKey {
   return Object.prototype.hasOwnProperty.call(COLORS, value);
+}
+
+function resolveColorKey(value: string): ColorKey | null {
+  const label = value.trim().toUpperCase();
+
+  if (isColorKey(label)) {
+    return label;
+  }
+
+  return COLOR_ALIASES[label] ?? null;
 }
 
 function readPositiveInt(value: unknown): number | null {

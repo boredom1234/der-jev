@@ -157,9 +157,9 @@ skips the crop screen and the **Answer with Jev** tap.
 
 Settings → WLED → **Answer colors** optionally lights a local WLED device when answers appear.
 Choose the device address (default `192.168.1.3`) and a 1%-100% brightness slider (default 25%).
-Option colors map A red, B green, C blue, D yellow, and E magenta; multiple displayed answers show
-as horizontal bands on a 2D matrix (or equal blocks on a 1D strip), and the lights turn off after
-3.5 seconds. Only the answer colors are sent to the local WLED device; scanned text never leaves the
+Option colors map A/1 red, B/2 green, C/3 blue, D/4 yellow, and E/5 magenta; multiple displayed
+answers show as horizontal bands on a 2D matrix (or equal blocks on a 1D strip), and the lights turn
+off after 3.5 seconds. Only the answer colors are sent to the local WLED device; scanned text never leaves the
 phone for WLED.
 
 ### API key
