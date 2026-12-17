@@ -10,6 +10,11 @@ All notable changes to Der Jev are documented here. The format is based on
 - WLED answer colors now treat numeric option labels the same as letters: 1/A red, 2/B green,
   3/C blue, 4/D yellow, 5/E magenta.
 
+### Fixed
+
+- Option labels with OCR radio-button prefixes such as `OA`, `O B`, `0C`, or `OD` are normalized
+  to `A`–`D`, so they display correctly and trigger the WLED colors.
+
 ## [1.8.0] - 2026-12-16
 
 ### Added

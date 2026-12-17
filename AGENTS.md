@@ -168,7 +168,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   Gallery images with EXIF rotation must be checked on device after changing crop math.
 - Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
   model. Do not switch it to chat completions.
-- Reader responses are validated and normalized in `src/lib/mcq.ts`.
+- Reader responses are validated and normalized in `src/lib/mcq.ts`. OCR radio-button artifacts
+  such as `OA`, `O B`, or `0C` are normalized to their real option labels (`A`, `B`, `C`).
 - A failed question should not hide the other answers. Retry only the affected question.
 - Answer timings use `performance.now()` around the awaited reader/decider calls. Retry timings are
   keyed by question index and cleared when that retry starts; they are set only when an answer

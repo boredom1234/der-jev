@@ -99,23 +99,30 @@ function normalizeOption(raw: unknown, index: number): McqOption | null {
   }
 
   const label = normalizeLabel(rawLabel) || String(index + 1);
-  const text = stripLeadingLabel(rawText, label);
+  const withoutRawLabel = rawLabel ? stripLeadingLabel(rawText, rawLabel) : rawText;
+  const text = stripLeadingLabel(withoutRawLabel, label);
 
-  return { label, text: text || rawText };
+  return { label, text: text || withoutRawLabel || rawText };
 }
 
 function normalizeLabel(value: string): string {
   const trimmed = value.replace(/^[\[(]+|[)\].:-]+$/g, '').trim();
+  const normalized = trimmed.toUpperCase();
+  const radioMatch = /^[O0]\s*([A-Z0-9])$/.exec(normalized);
 
-  if (!/^[A-Za-z0-9\u0900-\u097F]+$/.test(trimmed)) {
+  if (radioMatch) {
+    return radioMatch[1];
+  }
+
+  if (!/^[A-Z0-9\u0900-\u097F]+$/.test(normalized)) {
     return '';
   }
 
-  return trimmed.length <= 3 ? trimmed.toUpperCase() : '';
+  return normalized.length <= 3 ? normalized : '';
 }
 
 function stripLeadingLabel(text: string, label: string): string {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(`^\\s*[\\[(]?${escaped}[\\]).:-]\\s*`, 'i');
+  const pattern = new RegExp(`^\\s*[\\[(]?${escaped}(?:[\\]).:-]\\s*|\\s+|$)`, 'i');
   return text.replace(pattern, '').trim();
 }
