@@ -65,7 +65,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/reader.ts` — reader request, default model, and JSON validation.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/wled.ts` — optional WLED answer colors: SecureStore settings, label-to-color
-  mapping, matrix/strip segment payload, and best-effort local LAN request.
+  mapping, and matrix/strip segment payload.
+- `src/lib/wled-client.ts` — best-effort WLED HTTP client: cached `/json/si`, connection-close
+  requests, retry, auto-off timer, and failure diagnostics.
 - `src/lib/models.ts` — OpenRouter model list request and mapping.
 - `src/lib/crop.ts` — normalized crop rectangle math and source-pixel conversion.
 - `src/lib/image.ts` — shared JPEG normalization for uncropped and cropped images.
@@ -120,8 +122,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   segments. Answer
   brightness is a saved slider from 1% to 100% (default 25%, converted to WLED 0–255).
   The lights turn off 3.5 seconds after the latest answer colors. Requests are best-effort with a
-  4s timeout, one retry, cached `/json/info`, and no user-facing error. `app.json` enables app-wide
-  cleartext HTTP for this, so a native rebuild is required after changing it.
+  4s timeout, one retry, cached `/json/si`, connection-close headers, and no user-facing error. Only
+  existing extra segments are deleted. `app.json` enables app-wide cleartext HTTP for this, so a
+  native rebuild is required after changing it.
 
 ## Code rules
 

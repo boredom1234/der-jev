@@ -9,11 +9,14 @@ All notable changes to Der Jev are documented here. The format is based on
 
 - WLED answer colors now treat numeric option labels the same as letters: 1/A red, 2/B green,
   3/C blue, 4/D yellow, 5/E magenta.
+- WLED requests now close connections after each request, cache `/json/si` plus active segments,
+  and only delete segments that actually exist. This reduces payload size and stale-socket delays.
 
 ### Fixed
 
-- Option labels with OCR radio-button prefixes such as `OA`, `O B`, `0C`, or `OD` are normalized
-  to `A`–`D`, so they display correctly and trigger the WLED colors.
+- Option labels with OCR radio-button prefixes such as `OA`, `O B`, `0C`, or `0D` are normalized
+  to their real labels, so they display correctly and trigger the WLED colors.
+- WLED sync failures and slow requests now log their stage, attempt, and duration for diagnostics.
 
 ## [1.8.0] - 2026-12-16
 

@@ -11,7 +11,8 @@ import { CropModal } from '@/components/CropModal';
 import { ScanSheet } from '@/components/ScanSheet';
 import { useAnswer } from '@/hooks/use-answer';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
-import { collectAnswerLabels, syncAnswerColors } from '@/lib/wled';
+import { collectAnswerLabels } from '@/lib/wled';
+import { syncAnswerColors } from '@/lib/wled-client';
 import { colors, fonts, plurals } from '@/theme';
 
 export default function HomeScreen() {
