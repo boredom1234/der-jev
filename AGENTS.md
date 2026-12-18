@@ -20,6 +20,9 @@ decision model through OpenRouter.
 - `expo-image-picker` for gallery picking only (no system camera or system crop UI).
 - `expo-constants` for the app version and build shown in the About card. `expo-constants` and
   `expo-linking` are required peers of `expo-router`; do not remove them as unused.
+- `minimatch` is overridden to `^11.0.8` under `@expo/fingerprint` in `package.json` because
+  Expo 58's fingerprint package pins the vulnerable 10.x line. Keep the override until
+  `@expo/fingerprint` ships with `minimatch` 11.
 
 ## Do not trust training data for Expo
 

@@ -3,6 +3,14 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [1.9.1] - 2026-12-19
+
+### Fixed
+
+- Overrode `minimatch` to `^11.0.8` under `@expo/fingerprint`, clearing the Dependabot security
+  alerts (`GHSA-g3hv-75wg-m249` and `GHSA-c859-jr93-m5j4`).
+- Bumped the app to 1.9.1 (versionCode 18).
+
 ## [1.9.0] - 2026-12-18
 
 ### Added
