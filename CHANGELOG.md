@@ -16,6 +16,8 @@ All notable changes to Der Jev are documented here. The format is based on
 
 - Decider requests now use `https://openrouter.ai/api/v1/decisions`; changing the decider keeps
   displayed answers and applies to the next answer or retry.
+- Hardened the reader extraction prompt to ignore UI noise, merge wrapped option lines, avoid
+  inventing missing content, normalize radio-button labels, and respect question/option limits.
 
 - WLED answer colors now treat numeric option labels the same as letters: 1/A red, 2/B green,
   3/C blue, 4/D yellow, 5/E magenta.
