@@ -121,8 +121,8 @@ export default function HomeScreen() {
             Scan the question.{'\n'}Get the answer.
           </Text>
           <Text style={styles.lede}>
-            Crop a multiple-choice question, read it on your phone, and let Jev answer. Plain text
-            scanning still works for any image.
+            Crop a multiple-choice question, read it on your phone, and let the decider answer. Plain
+            text scanning still works for any image.
           </Text>
         </View>
 
@@ -145,6 +145,7 @@ export default function HomeScreen() {
                 retryingIndex={answer.retryingIndex}
                 timings={answer.timings}
                 retryTimings={answer.retryTimings}
+                deciderModel={answer.deciderModel}
                 onAsk={() => void answer.ask(scanner.text)}
                 onRetryQuestion={(index) => void answer.retryQuestion(index)}
                 onOpenSettings={() => router.push('/settings')}

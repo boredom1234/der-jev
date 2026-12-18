@@ -146,7 +146,7 @@ async function describeHttpError(response: Response): Promise<string> {
     case 403:
       return 'This OpenRouter key cannot use the selected model.';
     case 404:
-      return message || 'This model cannot serve the reader request. Pick another model.';
+      return message || 'This model cannot serve this request. Pick another model.';
     case 429: {
       const remaining = readRateLimitNumber(response.headers.get('X-RateLimit-Remaining'));
       const resetAt = readRateLimitReset(response);

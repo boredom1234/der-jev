@@ -1,8 +1,10 @@
 import { OpenRouterRequestError } from '@/lib/openrouter';
 
-export type ReaderModelSort = 'free' | 'fastest' | 'cheapest';
+export type ModelKind = 'reader' | 'decider';
 
-export type ReaderModelOption = {
+export type ModelSort = 'free' | 'fastest' | 'cheapest';
+
+export type ModelOption = {
   id: string;
   name: string;
   contextLength: number;
@@ -11,20 +13,38 @@ export type ReaderModelOption = {
   isFree: boolean;
 };
 
-export type ReaderModelPage = {
-  models: ReaderModelOption[];
+export type ModelPage = {
+  models: ModelOption[];
   nextOffset: number;
   hasMore: boolean;
 };
 
-export const READER_MODEL_PAGE_SIZE = 60;
+export const MODEL_PAGE_SIZE = 60;
 
 const MODELS_URL = 'https://openrouter.ai/api/v1/models';
 
-const SORT_PARAMS: Record<ReaderModelSort, string> = {
+const SORT_PARAMS: Record<ModelSort, string> = {
   free: 'throughput-high-to-low',
   fastest: 'latency-low-to-high',
   cheapest: 'pricing-low-to-high',
+};
+
+const MODEL_FILTERS: Record<ModelKind, { params: Record<string, string>; output: string }> = {
+  reader: {
+    params: {
+      supported_parameters: 'structured_outputs',
+      endpoints: '/api/v1/chat/completions',
+      output_modalities: 'text',
+    },
+    output: 'text',
+  },
+  decider: {
+    params: {
+      endpoints: '/api/v1/decisions',
+      output_modalities: 'decisions',
+    },
+    output: 'decisions',
+  },
 };
 
 type RawModel = {
@@ -40,13 +60,16 @@ type ModelsResponse = {
   total_count?: unknown;
 };
 
-export async function fetchReaderModels(input: {
-  query: string;
-  sort: ReaderModelSort;
-  offset: number;
-  signal: AbortSignal;
-}): Promise<ReaderModelPage> {
-  const response = await fetch(buildModelsUrl(input), { signal: input.signal });
+export async function fetchModels(
+  kind: ModelKind,
+  input: {
+    query: string;
+    sort: ModelSort;
+    offset: number;
+    signal: AbortSignal;
+  }
+): Promise<ModelPage> {
+  const response = await fetch(buildModelsUrl(kind, input), { signal: input.signal });
 
   if (!response.ok) {
     const message =
@@ -66,28 +89,29 @@ export async function fetchReaderModels(input: {
 
   const rows = Array.isArray(body.data) ? body.data : [];
   const models = rows
-    .map(toReaderModel)
-    .filter((model): model is ReaderModelOption => model !== null);
+    .map((raw) => toModel(raw, kind))
+    .filter((model): model is ModelOption => model !== null);
   const totalCount = typeof body.total_count === 'number' ? body.total_count : null;
-  const nextOffset = input.offset + READER_MODEL_PAGE_SIZE;
+  const nextOffset = input.offset + MODEL_PAGE_SIZE;
 
   return {
     models,
     nextOffset,
     hasMore:
       totalCount === null
-        ? rows.length >= READER_MODEL_PAGE_SIZE
+        ? rows.length >= MODEL_PAGE_SIZE
         : nextOffset < totalCount,
   };
 }
 
-function buildModelsUrl(input: { query: string; sort: ReaderModelSort; offset: number }): string {
+function buildModelsUrl(
+  kind: ModelKind,
+  input: { query: string; sort: ModelSort; offset: number }
+): string {
   const params = new URLSearchParams({
-    supported_parameters: 'structured_outputs',
-    endpoints: '/api/v1/chat/completions',
-    output_modalities: 'text',
+    ...MODEL_FILTERS[kind].params,
     sort: SORT_PARAMS[input.sort],
-    limit: String(READER_MODEL_PAGE_SIZE),
+    limit: String(MODEL_PAGE_SIZE),
     offset: String(input.offset),
   });
 
@@ -104,7 +128,7 @@ function buildModelsUrl(input: { query: string; sort: ReaderModelSort; offset: n
   return `${MODELS_URL}?${params.toString()}`;
 }
 
-function toReaderModel(raw: unknown): ReaderModelOption | null {
+function toModel(raw: unknown, kind: ModelKind): ModelOption | null {
   if (typeof raw !== 'object' || raw === null) {
     return null;
   }
@@ -112,12 +136,11 @@ function toReaderModel(raw: unknown): ReaderModelOption | null {
   const model = raw as RawModel;
   const outputs = model.architecture?.output_modalities;
 
-  // Music and other mixed-output models also report "text" as an output.
   if (!Array.isArray(outputs) || outputs.length === 0) {
     return null;
   }
 
-  if (!outputs.every((output) => output === 'text')) {
+  if (!outputs.every((output) => output === MODEL_FILTERS[kind].output)) {
     return null;
   }
 

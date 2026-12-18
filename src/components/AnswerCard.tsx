@@ -13,6 +13,7 @@ type Props = {
   retryingIndex: number | null;
   timings: AnswerTimings;
   retryTimings: Record<number, number>;
+  deciderModel: string;
   onAsk: () => void;
   onRetryQuestion: (index: number) => void;
   onOpenSettings: () => void;
@@ -26,6 +27,7 @@ export function AnswerCard({
   retryingIndex,
   timings,
   retryTimings,
+  deciderModel,
   onAsk,
   onRetryQuestion,
   onOpenSettings,
@@ -46,8 +48,13 @@ export function AnswerCard({
           {timingLabel ? <Text style={styles.timing}>{timingLabel}</Text> : null}
         </View>
         <View style={styles.modelPill}>
-          <Text style={styles.modelText} maxFontSizeMultiplier={1.3}>
-            Jev 1.14
+          <Text
+            style={styles.modelText}
+            maxFontSizeMultiplier={1.3}
+            numberOfLines={1}
+            ellipsizeMode="middle"
+          >
+            {deciderModel}
           </Text>
         </View>
       </View>
@@ -98,7 +105,7 @@ function AnswerBody({
       <View style={styles.loadingRow}>
         <ActivityIndicator size="small" color={colors.accent} />
         <Text style={styles.stateText}>
-          {phase === 'reading' ? 'Reading the questions…' : 'Asking Jev…'}
+          {phase === 'reading' ? 'Reading the questions…' : 'Asking the decider…'}
         </Text>
       </View>
     );
@@ -152,7 +159,7 @@ function AnswerBody({
           />
         ))}
         <Text style={styles.disclaimer}>
-          Jev gives decisions, not explanations. Check before submitting.
+          The decider gives choices, not explanations. Check before submitting.
         </Text>
       </View>
     );
@@ -161,9 +168,9 @@ function AnswerBody({
   return (
     <View>
       <Text style={styles.stateText}>
-        A free reader will extract the questions, then Jev will answer them.
+        A free reader will extract the questions, then the decider will answer them.
       </Text>
-      <PrimaryButton label="Answer with Jev" onPress={onAsk} />
+      <PrimaryButton label="Answer with decider" onPress={onAsk} />
     </View>
   );
 }
@@ -176,7 +183,7 @@ function describeTimings(timings: AnswerTimings): string | null {
   }
 
   if (timings.deciderMs !== null) {
-    parts.push(`Jev ${formatDuration(timings.deciderMs)}`);
+    parts.push(`Decider ${formatDuration(timings.deciderMs)}`);
   }
 
   return parts.length > 0 ? parts.join(' · ') : null;
@@ -253,6 +260,7 @@ const styles = StyleSheet.create({
   },
   modelPill: {
     height: 22,
+    maxWidth: 150,
     paddingHorizontal: 8,
     borderRadius: radii.pill,
     alignItems: 'center',

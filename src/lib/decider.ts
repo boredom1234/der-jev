@@ -1,34 +1,34 @@
 import type { AnswerOutcome, McqQuestion } from '@/lib/mcq';
 import { OpenRouterRequestError, postOpenRouter } from '@/lib/openrouter';
 
-export const JEV_MODEL = 'typesafe/jev-1.14';
+export const DEFAULT_DECIDER_MODEL = 'typesafe/jev-1.16';
 
-const JEV_URL = 'https://openrouter.ai/api/alpha/decisions';
+const DECISIONS_URL = 'https://openrouter.ai/api/v1/decisions';
 
-type ChoiceQuestion = {
+type DecisionQuestion = {
   type: 'choice';
   instructions: string;
   criteria: Record<string, string>;
 };
 
-type JevRequest = {
+type DecisionRequest = {
   model: string;
   state: string;
-  questions: Record<string, ChoiceQuestion>;
+  questions: Record<string, DecisionQuestion>;
 };
 
-type JevAnswer = {
+type DecisionAnswer = {
   type: string;
   choice?: string;
   confidence?: number;
   probabilities?: Record<string, number>;
 };
 
-type JevResponse = {
-  answers?: Record<string, JevAnswer>;
+type DecisionResponse = {
+  answers?: Record<string, DecisionAnswer>;
 };
 
-export function buildJevRequest(questions: McqQuestion[]): JevRequest {
+export function buildDecisionRequest(questions: McqQuestion[], model: string): DecisionRequest {
   const state = questions
     .map((question, index) => {
       const options = question.options
@@ -39,7 +39,7 @@ export function buildJevRequest(questions: McqQuestion[]): JevRequest {
     })
     .join('\n\n');
 
-  const choices: Record<string, ChoiceQuestion> = {};
+  const choices: Record<string, DecisionQuestion> = {};
 
   questions.forEach((question, index) => {
     choices[`q${index + 1}`] = {
@@ -57,23 +57,24 @@ export function buildJevRequest(questions: McqQuestion[]): JevRequest {
     };
   });
 
-  return { model: JEV_MODEL, state, questions: choices };
+  return { model, state, questions: choices };
 }
 
 export async function answerQuestions(
   apiKey: string,
   questions: McqQuestion[],
+  model: string,
   signal: AbortSignal
 ): Promise<AnswerOutcome[]> {
-  const response = await postOpenRouter<JevResponse>(
-    JEV_URL,
+  const response = await postOpenRouter<DecisionResponse>(
+    DECISIONS_URL,
     apiKey,
-    buildJevRequest(questions),
+    buildDecisionRequest(questions, model),
     signal
   );
 
   if (!response.answers) {
-    throw new OpenRouterRequestError('Jev returned an unexpected response.');
+    throw new OpenRouterRequestError('The decider returned an unexpected response.');
   }
 
   return questions.map((question, index) =>
@@ -84,30 +85,31 @@ export async function answerQuestions(
 export async function answerQuestion(
   apiKey: string,
   question: McqQuestion,
+  model: string,
   signal: AbortSignal
 ): Promise<AnswerOutcome> {
-  const outcomes = await answerQuestions(apiKey, [question], signal);
+  const outcomes = await answerQuestions(apiKey, [question], model, signal);
 
   return (
     outcomes[0] ?? {
       question,
       answer: null,
-      error: 'Jev did not return an answer.',
+      error: 'The decider did not return an answer.',
     }
   );
 }
 
-function readAnswer(question: McqQuestion, answer: JevAnswer | undefined): AnswerOutcome {
+function readAnswer(question: McqQuestion, answer: DecisionAnswer | undefined): AnswerOutcome {
   if (!answer) {
-    return { question, answer: null, error: 'Jev did not answer this question.' };
+    return { question, answer: null, error: 'The decider did not answer this question.' };
   }
 
   if (answer.type === 'refusal') {
-    return { question, answer: null, error: 'Jev declined to answer this question.' };
+    return { question, answer: null, error: 'The decider declined to answer this question.' };
   }
 
   if (answer.type !== 'choice' || typeof answer.choice !== 'string') {
-    return { question, answer: null, error: 'Jev returned an unexpected answer.' };
+    return { question, answer: null, error: 'The decider returned an unexpected answer.' };
   }
 
   const label = answer.choice.trim().toUpperCase();
@@ -117,7 +119,7 @@ function readAnswer(question: McqQuestion, answer: JevAnswer | undefined): Answe
     return {
       question,
       answer: null,
-      error: 'Jev returned an option that was not in the question.',
+      error: 'The decider returned an option that was not in the question.',
     };
   }
 

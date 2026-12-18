@@ -61,7 +61,7 @@ export function QuestionAnswer({
 
       {answer ? (
         <>
-          <Text style={styles.answerMeta}>Jev chose option {answer.option.label}</Text>
+          <Text style={styles.answerMeta}>Decider chose option {answer.option.label}</Text>
 
           {item.error ? <Text style={styles.retryError}>{item.error}</Text> : null}
 
@@ -82,7 +82,7 @@ export function QuestionAnswer({
                       {option.label}
                     </Text>
                   </View>
-                  {isChosen ? <Text style={styles.jevBadge}>Jev</Text> : null}
+                  {isChosen ? <Text style={styles.deciderBadge}>Decider</Text> : null}
                   {optionPercent === null ? null : (
                     <Text style={[styles.optionPercent, isChosen && styles.optionPercentChosen]}>
                       {optionPercent}%
@@ -112,7 +112,7 @@ export function QuestionAnswer({
         </>
       ) : (
         <Text style={styles.errorText}>
-          {retrying ? 'Asking Jev…' : item.error ?? 'No answer was returned.'}
+          {retrying ? 'Asking decider…' : item.error ?? 'No answer was returned.'}
         </Text>
       )}
     </View>
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  jevBadge: {
+  deciderBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: radii.pill,

@@ -2,7 +2,7 @@
 
 An Android app that scans text and answers multiple-choice questions. Take a photo or pick any
 image, crop it, and the app reads the text on-device. For MCQs, a free reader extracts the questions
-and Jev 1.14 chooses answers through OpenRouter.
+and a selectable decision model chooses answers through OpenRouter.
 
 <img src="docs/home.png" width="320" alt="Der Jev home screen" />
 
@@ -13,7 +13,8 @@ and Jev 1.14 chooses answers through OpenRouter.
 - Manual crop before OCR.
 - Auto mode: one shutter tap takes a photo and gets the answer without cropping or tapping Answer.
 - Multiple-choice question extraction with a selectable reader model.
-- Jev 1.14 answers with per-option probabilities and per-question retry.
+- Selectable decider model (default `typesafe/jev-1.16`) with per-option probabilities when
+  provided and per-question retry.
 - Live OpenRouter limits in Settings: free-model remaining, key budget, and reset time.
 - Optional WLED answer colors: light a local WLED matrix with the colors of the displayed answers.
 - API key stored with Expo SecureStore.
@@ -25,8 +26,8 @@ and Jev 1.14 chooses answers through OpenRouter.
 - Google ML Kit via `rn-mlkit-ocr` with the bundled Latin model.
 - `expo-camera` for the in-app camera, `expo-image-picker` for gallery picks, and
   `expo-image-manipulator` for cropping and JPEG normalization.
-- OpenRouter: selectable reader (default `meta/muse-ember-1.1:free`) and `typesafe/jev-1.14`
-  decider.
+- OpenRouter: selectable reader (default `meta/muse-ember-1.1:free`) and selectable decider
+  (default `typesafe/jev-1.16`).
 - `expo-secure-store` for the OpenRouter key and the reader model choice.
 
 ## Run it
@@ -75,19 +76,22 @@ before distributing the app.
 - `src/components/CropModal.tsx` — themed crop screen with draggable box and corner handles.
 - `src/lib/crop.ts` — crop rectangle math and source-pixel conversion.
 - `src/lib/image.ts` — image normalization and cropping helpers.
-- `src/hooks/use-answer.ts` — two-stage reader + Jev requests, phases, cache, timeout.
+- `src/hooks/use-answer.ts` — two-stage reader + decider requests, phases, cache, timeout.
 - `src/lib/mcq.ts` — question/option types and normalization.
 - `src/lib/reader.ts` — text reader that extracts questions and options.
 - `src/lib/reader-model.ts` — saved reader model choice.
 - `src/lib/models.ts` — OpenRouter model list with search, sort, and paging.
 - `src/lib/auto-mode.ts` — saved auto-mode flag.
-- `src/lib/jev.ts` — Jev Decisions API client and answer mapping.
+- `src/lib/decider.ts` — Decisions API client and answer mapping.
+- `src/lib/decider-model.ts` — saved decider model choice.
 - `src/lib/openrouter.ts` — shared OpenRouter HTTP and error layer.
 - `src/lib/api-key.ts` — encrypted OpenRouter key storage.
 - `src/components/` - `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
   `QuestionAnswer`, `ActionBar`, `CameraModal`, `CropModal`, `ModelsCard`, `LimitsCard`.
 - `src/app/settings.tsx` — API key setup, models, live limits, and privacy notes.
-- `src/app/reader-model.tsx` — reader model picker with search and sorting.
+- `src/app/reader-model.tsx` — reader model picker screen.
+- `src/app/decider-model.tsx` — decider model picker screen.
+- `src/components/ModelPickerScreen.tsx` — shared model picker with search, sorting, and paging.
 - `src/theme.ts` — colors, radii, the floating shadow, and the display font name.
 
 Every picked image is normalized to a resized JPEG with `expo-image-manipulator` before it is
@@ -111,23 +115,32 @@ console.log(result.text); // full recognized text
 Note: version 0.3.x exposes `recognizeText`, which resolves to `{ text, blocks }`. Older
 examples that call `detectFromUri` and expect an array of blocks no longer match the package API.
 
-## Answering MCQs with Jev
+## Answering MCQs with a decider
 
-Jev is a decision model, not a chat model. It cannot read a screenshot or parse arbitrary layouts.
+Decision models are not chat models. They cannot read a screenshot or parse arbitrary layouts.
 The app therefore uses two stages:
 
 1. A text reader reads the scanned text and extracts every question and its options into JSON.
    Options may be labeled or unlabeled. The reader defaults to `meta/muse-ember-1.1:free` and can
    be changed in Settings.
-2. Jev 1.14 receives one `choice` question per extracted MCQ and returns the chosen option and
-   confidence.
+2. The selected decider model receives one `choice` question per extracted MCQ through OpenRouter
+   Decisions and returns the chosen option and, when the model provides them, confidence and
+   probabilities for every option.
 
-The app renders every question with Jev's chosen option and the probability it assigns to every
-option. The chosen option is marked and highlighted; the other options show their percentages so you
-can see how close the decision was. Each question has its own **Retry** action, which re-asks Jev for
-that question only and reuses the extracted text. The option rows are display-only; they do not
-change Jev's answer. Jev does not explain its answer; the card shows a "check before submitting"
-note.
+The app renders every question with the decider's chosen option and any probabilities the model
+returns. The chosen option is marked and highlighted; when percentages are available, you can see
+how close the decision was. Each question has its own **Retry** action, which re-asks the selected
+decider for that question only and reuses the extracted text. The option rows are display-only;
+they do not change the decider's answer. The decider does not explain its answer; the card shows a
+"check before submitting" note.
+
+### Decider model
+
+Settings → Models → Decider opens a picker with search, Free/Fastest/Cheapest filters, and
+pagination. It lists decision models supporting `/api/v1/decisions`, including `typesafe/jev-1.16`
+(the default), Jev 1.14, and other OpenRouter decision models. The choice is stored on the device;
+**Reset to default** returns to `typesafe/jev-1.16`. Changing the decider leaves existing answers
+intact and applies to the next answer or retry.
 
 Only the scanned text is sent, never the image. Free reader variants have request caps: 20/minute
 and 50/day, or 1,000/day after about 10 credits purchased. If the cap is hit, the app shows an
@@ -146,8 +159,8 @@ API's `q` parameter. The choice is stored on the device; **Reset to default** re
 ### Auto mode
 
 Settings → Scanning → **Auto mode** makes the camera button a one-shot flow: tap the in-app shutter
-once and the app reads the photo, extracts the questions, asks Jev, and scrolls to the answer. It
-skips the crop screen and the **Answer with Jev** tap.
+once and the app reads the photo, extracts the questions, asks the decider, and scrolls to the
+answer. It skips the crop screen and the **Answer with decider** tap.
 
 - Skipping the crop means OCR reads the whole frame, so keep the question large and centered.
 - Gallery picks are unchanged: they keep the crop screen and the manual answer.
@@ -165,9 +178,9 @@ phone for WLED.
 ### API key
 
 Create a key at https://openrouter.ai/settings/keys, open Settings in the app, and save it. The key
-is stored with `expo-secure-store` and is read only when you tap **Answer with Jev**. It is never
-logged or bundled in the APK. The default reader has no per-request charge; Jev and any paid reader
-are billed to your OpenRouter account.
+is stored with `expo-secure-store` and is read only when you tap **Answer with decider**. It is never
+logged or bundled in the APK. The default reader has no per-request charge; the selected decider
+and any paid reader are billed to your OpenRouter account.
 
 ### Limitations
 
@@ -178,10 +191,12 @@ are billed to your OpenRouter account.
   recovered into the crop screen. An unsaved in-app camera shot is not recovered.
 - Auto mode skips the crop, so OCR quality depends on how tightly you frame the question.
 - A paid reader is billed per request; the picker shows each model's price.
-- Only models that support strict structured output are listed. If a model still cannot route, the
-  answer card shows OpenRouter's own reason.
-- Free readers are rate-limited and may occasionally return malformed JSON; retry in that case.
-- The Decisions endpoint is alpha and may change; the model is pinned to `typesafe/jev-1.14`.
+- Only chat models that support strict structured output are listed as readers, and only decision
+  models supporting `/api/v1/decisions` are listed as deciders. If a model cannot route, the answer
+  card shows OpenRouter's own reason.
+- Free readers and deciders are rate-limited and may occasionally return incomplete or malformed
+  output; retry in that case. Some decision models omit probabilities or confidence, and some may
+  reject question keys.
 - OpenRouter's provider data policies may retain prompts.
 
 ## Configuration

@@ -1,8 +1,8 @@
 # Der Jev — Agent Notes
 
 Der Jev is an Android-only Expo app. It scans text with Google ML Kit on the device and can answer
-multiple-choice questions with a selectable text reader (free by default) plus Jev 1.14 through
-OpenRouter.
+multiple-choice questions with a selectable text reader (free by default) plus a selectable
+decision model through OpenRouter.
 
 ## Stack
 
@@ -11,8 +11,10 @@ OpenRouter.
 - OpenRouter:
   - Reader: selectable in Settings, default `meta/muse-ember-1.1:free`. Extracts questions and
     options from scanned text.
-  - Decider: `typesafe/jev-1.14` — returns a typed choice and probabilities.
-- `expo-secure-store` for the user's OpenRouter API key and the reader model choice.
+  - Decider: selectable decision model, default `typesafe/jev-1.16` — returns a typed choice and
+    optional probabilities/confidence.
+- `expo-secure-store` for the user's OpenRouter API key, reader model choice, and decider model
+  choice.
 - `expo-camera` for the in-app camera screen and photo capture.
 - `expo-image-manipulator` for JPEG normalization and cropping.
 - `expo-image-picker` for gallery picking only (no system camera or system crop UI).
@@ -57,28 +59,32 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/app/index.tsx` — home screen, auto-answer trigger, scroll to the answer card, and
   screen-reader announcements for answer states.
 - `src/app/settings.tsx` — API key, models, scanning, limits, privacy, and About/version.
-- `src/app/reader-model.tsx` — reader model picker with search and sorting.
+- `src/app/reader-model.tsx` — reader model picker wrapper.
+- `src/app/decider-model.tsx` — decider model picker wrapper.
 - `src/app/_layout.tsx` — root layout, font loading, status bar.
 - `src/hooks/use-ocr-scanner.ts` — in-app camera/gallery modal state, crop confirmation, auto mode,
   image normalization, gallery pending-result recovery, ML Kit OCR.
-- `src/hooks/use-answer.ts` — reader + Jev pipeline, phases, retry, timeout, and per-call timings.
+- `src/hooks/use-answer.ts` — reader + decider pipeline, phases, retry, timeout, and per-call
+  timings.
 - `src/lib/reader.ts` — reader request, default model, and JSON validation.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
+- `src/lib/decider-model.ts` — SecureStore decider model selection.
 - `src/lib/wled.ts` — optional WLED answer colors: SecureStore settings, label-to-color
   mapping, and matrix/strip segment payload.
 - `src/lib/wled-client.ts` — best-effort WLED HTTP client: cached `/json/si`, connection-close
   requests, retry, auto-off timer, and failure diagnostics.
-- `src/lib/models.ts` — OpenRouter model list request and mapping.
+- `src/lib/models.ts` — OpenRouter model list request and mapping for reader/chat and
+  decider/decisions filters.
 - `src/lib/crop.ts` — normalized crop rectangle math and source-pixel conversion.
 - `src/lib/image.ts` — shared JPEG normalization for uncropped and cropped images.
 - `src/lib/auto-mode.ts` — SecureStore auto-mode flag.
-- `src/lib/jev.ts` — Jev Decisions request and answer mapping.
+- `src/lib/decider.ts` — Decisions API request (v1) and answer mapping.
 - `src/lib/openrouter.ts` — shared HTTP and error layer.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
 - `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
-  `QuestionAnswer`, `ActionBar`, `CameraModal`, `CropModal`, `ModelsCard`, `LimitsCard`,
-  `ScanModeCard`, `WledCard`, `AboutCard`.
+  `QuestionAnswer`, `ActionBar`, `CameraModal`, `CropModal`, `ModelPickerScreen`,
+  `ModelsCard`, `LimitsCard`, `ScanModeCard`, `WledCard`, `AboutCard`.
 - `src/theme.ts` — colors, radii, shadow, display font, and shared `plurals`/`formatDuration`
   helpers.
 - `CHANGELOG.md` — release history.
@@ -88,9 +94,15 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - Android only. Do not add iOS or web targets.
 - The image is never uploaded. Only scanned text is sent to OpenRouter.
 - OCR stays on-device with ML Kit and is English only. Do not add a language selector.
-- Jev returns a choice and probabilities, not prose. Do not claim it explains its answers.
+- The decider returns a choice and optional probabilities/confidence, not prose. Do not claim it
+  explains its answers. Use generic "decider" wording in the UI; show the selected model ID in the
+  Answer card pill and Models card.
 - The reader can be changed in Settings. Only list models that support `structured_outputs`
   (strict JSON) and text-only output; other models fail at answer time.
+- The decider can be changed in Settings (default `typesafe/jev-1.16`). List only models with
+  `output_modalities=decisions` and `endpoints=/api/v1/decisions`; do not send
+  `supported_parameters=structured_outputs` for deciders. Models may omit probabilities/confidence,
+  and some may reject question keys; surface OpenRouter's own error message.
 - Free reader variants are rate-limited: 20 requests/minute, 50/day, or 1,000/day with about 10
   credits purchased. Paid readers use the account balance instead.
 - The reader model list comes from `GET /api/v1/models` and needs no API key.
@@ -149,13 +161,16 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   API is not part of version 0.3.x.
 - The reader uses `POST https://openrouter.ai/api/v1/chat/completions` with the selected model.
 - The picker requests `GET /api/v1/models` with `supported_parameters=structured_outputs`,
-  `endpoints=/api/v1/chat/completions`, `output_modalities=text`, server-side `sort`/`q`, and
-  60-row offsets. Mixed-output models still pass the modality filter, so the client keeps only
-  `output_modalities === ['text']`. Fastest maps to `latency-low-to-high`; Free maps to throughput
+  `endpoints=/api/v1/chat/completions`, `output_modalities=text` for readers; decider pickers use
+  `endpoints=/api/v1/decisions`, `output_modalities=decisions` (no `supported_parameters`; the
+  endpoint filter excludes extraction-only models such as `cloudflare/clairic`). Both use
+  server-side `sort`/`q` and 60-row offsets, and keep only the expected output modality list
+  (`['text']` or `['decisions']`). Fastest maps to `latency-low-to-high`; Free maps to throughput
   with `max_price=0`. Pagination keeps loading when `total_count` is absent and a full 60-row page
   comes back.
-- The extraction cache is keyed by reader model and scanned text, so changing the model re-reads
-  the same scan.
+- The extraction cache is keyed by reader model and scanned text, so changing the reader re-reads
+  the same scan. Changing the decider leaves displayed answers intact and applies to the next ask
+  or retry.
 - The in-app camera does not leave the app, so there is no external-camera crash marker. Gallery
   picks still use `ImagePicker.getPendingResultAsync()`; if Android restarts the app during the
   system picker, a recovered asset opens in the crop screen with a notice. A camera shot lost to
@@ -169,10 +184,11 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `CropModal` keeps the crop rectangle normalized to the source image so it stays correct at any
   screen size. `toImageCrop` converts it to source pixels before `expo-image-manipulator` crops.
   Gallery images with EXIF rotation must be checked on device after changing crop math.
-- Jev uses `POST https://openrouter.ai/api/alpha/decisions`. It is a Decisions model, not a chat
-  model. Do not switch it to chat completions.
-- Reader responses are validated and normalized in `src/lib/mcq.ts`. OCR radio-button artifacts
-  such as `OA`, `O B`, or `0C` are normalized to their real option labels (`A`, `B`, `C`).
+- The decider uses `POST https://openrouter.ai/api/v1/decisions`. It is a Decisions model, not a
+  chat model. Do not switch it to chat completions.
+- Reader responses are validated and normalized in `src/lib/mcq.ts`. Decider choices are matched
+  to option labels case-insensitively; probabilities and confidence are optional. OCR radio-button
+  artifacts such as `OA`, `O B`, or `0C` are normalized to their real option labels (`A`, `B`, `C`).
 - A failed question should not hide the other answers. Retry only the affected question.
 - Answer timings use `performance.now()` around the awaited reader/decider calls. Retry timings are
   keyed by question index and cleared when that retry starts; they are set only when an answer

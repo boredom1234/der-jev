@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApiKey } from '@/lib/api-key';
-import { answerQuestion, answerQuestions } from '@/lib/jev';
+import { answerQuestion, answerQuestions, DEFAULT_DECIDER_MODEL } from '@/lib/decider';
+import { getDeciderModel } from '@/lib/decider-model';
 import type { AnswerOutcome, McqQuestion } from '@/lib/mcq';
 import { isAbortError, OpenRouterRequestError } from '@/lib/openrouter';
 import { extractMcqs } from '@/lib/reader';
@@ -43,6 +44,7 @@ export function useAnswer() {
   const [retryingIndex, setRetryingIndex] = useState<number | null>(null);
   const [timings, setTimings] = useState<AnswerTimings>(EMPTY_TIMINGS);
   const [retryTimings, setRetryTimings] = useState<Record<number, number>>({});
+  const [deciderModel, setDeciderModel] = useState(DEFAULT_DECIDER_MODEL);
 
   const requestId = useRef(0);
   const controller = useRef<AbortController | null>(null);
@@ -126,11 +128,16 @@ export function useAnswer() {
         return;
       }
 
-      const readerModel = await getReaderModel();
+      const [readerModel, nextDeciderModel] = await Promise.all([
+        getReaderModel(),
+        getDeciderModel(),
+      ]);
 
       if (requestId.current !== id) {
         return;
       }
+
+      setDeciderModel(nextDeciderModel);
 
       const nextController = new AbortController();
       controller.current = nextController;
@@ -172,7 +179,12 @@ export function useAnswer() {
         setPhase('answering');
 
         const deciderStartedAt = performance.now();
-        const outcomes = await answerQuestions(apiKey, questions, nextController.signal);
+        const outcomes = await answerQuestions(
+          apiKey,
+          questions,
+          nextDeciderModel,
+          nextController.signal
+        );
 
         if (requestId.current !== id) {
           return;
@@ -263,8 +275,20 @@ export function useAnswer() {
           return;
         }
 
+        const retryDeciderModel = await getDeciderModel();
+
+        if (retryId.current !== id) {
+          return;
+        }
+
+        setDeciderModel(retryDeciderModel);
         const retryStartedAt = performance.now();
-        const outcome = await answerQuestion(apiKey, item.question, nextController.signal);
+        const outcome = await answerQuestion(
+          apiKey,
+          item.question,
+          retryDeciderModel,
+          nextController.signal
+        );
 
         if (retryId.current !== id) {
           return;
@@ -331,6 +355,7 @@ export function useAnswer() {
     retryingIndex,
     timings,
     retryTimings,
+    deciderModel,
     ask,
     retryQuestion,
     reset,

@@ -2,21 +2,24 @@ import { useCallback, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { JEV_MODEL } from '@/lib/jev';
+import { DEFAULT_DECIDER_MODEL } from '@/lib/decider';
+import { getDeciderModel } from '@/lib/decider-model';
 import { DEFAULT_READER_MODEL } from '@/lib/reader';
 import { getReaderModel } from '@/lib/reader-model';
 import { colors, radii } from '@/theme';
 
 export function ModelsCard() {
   const [readerModel, setReaderModel] = useState(DEFAULT_READER_MODEL);
+  const [deciderModel, setDeciderModel] = useState(DEFAULT_DECIDER_MODEL);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
 
-      getReaderModel().then((model) => {
+      Promise.all([getReaderModel(), getDeciderModel()]).then(([reader, decider]) => {
         if (active) {
-          setReaderModel(model);
+          setReaderModel(reader);
+          setDeciderModel(decider);
         }
       });
 
@@ -47,10 +50,22 @@ export function ModelsCard() {
         <Text style={styles.cardNote}>Paid reader: each scan uses your OpenRouter credits.</Text>
       )}
 
-      <View style={styles.infoRow}>
-        <Text style={styles.infoLabel}>Decider</Text>
-        <Text style={styles.infoValue}>{JEV_MODEL}</Text>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Decider model: ${deciderModel}. Change decider model`}
+        onPress={() => router.push('/decider-model')}
+        style={({ pressed }) => [styles.modelRow, pressed && styles.modelRowPressed]}
+      >
+        <View style={styles.modelText}>
+          <Text style={styles.infoLabel}>Decider</Text>
+          <Text style={styles.modelValue}>{deciderModel}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+      </Pressable>
+
+      {deciderModel.endsWith(':free') ? null : (
+        <Text style={styles.cardNote}>Paid decider: each scan uses your OpenRouter credits.</Text>
+      )}
     </View>
   );
 }
@@ -90,23 +105,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 3,
   },
-  infoRow: {
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
   infoLabel: {
     color: colors.muted,
     fontSize: 12.5,
-  },
-  infoValue: {
-    flexShrink: 1,
-    color: colors.ink,
-    fontSize: 12.5,
-    fontWeight: '600',
-    textAlign: 'right',
   },
   modelValue: {
     color: colors.ink,
