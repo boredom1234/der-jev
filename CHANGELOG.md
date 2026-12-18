@@ -3,10 +3,12 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
-## [Unreleased]
+## [1.9.0] - 2026-12-18
 
 ### Added
 
+- Silenced the in-app camera: captures no longer play a shutter sound or run the visual shutter
+  flash animation.
 - Selectable decider model in Settings. The picker searches and sorts OpenRouter decision models
   supporting `/api/v1/decisions` (default `typesafe/jev-1.16`) with Free/Fastest/Cheapest filters,
   pagination, pricing metadata, and Reset to default.
@@ -22,11 +24,11 @@ All notable changes to Der Jev are documented here. The format is based on
   (`A`, `OA`, `O B`, `(A)`, etc.) and uses a deterministic fallback parser when the reader model
   misses or merges options. Card-style layouts with a SCENARIO paragraph and A-D badges now extract
   reliably.
-
 - WLED answer colors now treat numeric option labels the same as letters: 1/A red, 2/B green,
   3/C blue, 4/D yellow, 5/E magenta.
 - WLED requests now close connections after each request, cache `/json/si` plus active segments,
   and only delete segments that actually exist. This reduces payload size and stale-socket delays.
+- Bumped the app to 1.9.0 (versionCode 17).
 
 ### Fixed
 

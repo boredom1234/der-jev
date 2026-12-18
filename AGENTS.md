@@ -109,8 +109,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - The reader model list comes from `GET /api/v1/models` and needs no API key.
 - A selected model can still fail routing with a 404 when no provider accepts the request. Show
   OpenRouter's own message; do not hide it behind a generic error.
-- The camera and crop screens are in-app (`CameraModal`, `CropModal`) and use the app theme. Manual
-  camera shots and gallery picks open the in-app crop screen before OCR.
+- The camera and crop screens are in-app (`CameraModal`, `CropModal`) and use the app theme.
+  Camera capture is silent (`shutterSound: false`, `animateShutter={false}`). Manual camera shots
+  and gallery picks open the in-app crop screen before OCR.
 - Auto mode is a Settings flag. Camera captures skip the crop screen and answer automatically after
   one shutter tap; gallery picks stay manual and keep the crop screen. Auto mode must not add extra
   requests when OCR is empty or the capture is cancelled.

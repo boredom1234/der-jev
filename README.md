@@ -9,7 +9,7 @@ and a selectable decision model chooses answers through OpenRouter.
 ## Features
 
 - On-device OCR for English text.
-- Themed in-app camera and crop screen.
+- Themed in-app camera and crop screen with silent capture (no shutter sound or flash animation).
 - Manual crop before OCR.
 - Auto mode: one shutter tap takes a photo and gets the answer without cropping or tapping Answer.
 - Multiple-choice question extraction with a selectable reader model.
@@ -126,6 +126,10 @@ The app therefore uses two stages:
 2. The selected decider model receives one `choice` question per extracted MCQ through OpenRouter
    Decisions and returns the chosen option and, when the model provides them, confidence and
    probabilities for every option.
+
+Before extraction, OCR lines are normalized so card badges and radio/letter marks become clean
+option labels (`A)`, `B)`, etc.), and a deterministic fallback reconstructs questions/options if
+the reader model misses or merges them.
 
 The app renders every question with the decider's chosen option and any probabilities the model
 returns. The chosen option is marked and highlighted; when percentages are available, you can see
