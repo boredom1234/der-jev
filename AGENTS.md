@@ -66,7 +66,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   image normalization, gallery pending-result recovery, ML Kit OCR.
 - `src/hooks/use-answer.ts` — reader + decider pipeline, phases, retry, timeout, and per-call
   timings.
-- `src/lib/reader.ts` — reader request, default model, and JSON validation.
+- `src/lib/reader.ts` — reader request, default model, JSON validation, and extraction fallback.
+- `src/lib/ocr-text.ts` — OCR line normalization and deterministic fallback question parser.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/decider-model.ts` — SecureStore decider model selection.
 - `src/lib/wled.ts` — optional WLED answer colors: SecureStore settings, label-to-color
@@ -189,6 +190,11 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - Reader responses are validated and normalized in `src/lib/mcq.ts`. Decider choices are matched
   to option labels case-insensitively; probabilities and confidence are optional. OCR radio-button
   artifacts such as `OA`, `O B`, or `0C` are normalized to their real option labels (`A`, `B`, `C`).
+- `src/lib/ocr-text.ts` preprocesses OCR lines before the reader request: standalone/circle labels
+  are attached to the following option text, radio/plain label sequences become `A) ...` lines, and
+  a deterministic fallback reconstructs questions/options when the reader omits or merges options.
+  Card layouts with SCENARIO context and badge labels are covered; do not remove this fallback
+  without a replacement validation path.
 - A failed question should not hide the other answers. Retry only the affected question.
 - Answer timings use `performance.now()` around the awaited reader/decider calls. Retry timings are
   keyed by question index and cleared when that retry starts; they are set only when an answer

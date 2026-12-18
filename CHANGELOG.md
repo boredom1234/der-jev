@@ -18,6 +18,10 @@ All notable changes to Der Jev are documented here. The format is based on
   displayed answers and applies to the next answer or retry.
 - Hardened the reader extraction prompt to ignore UI noise, merge wrapped option lines, avoid
   inventing missing content, normalize radio-button labels, and respect question/option limits.
+- Reader extraction now preprocesses OCR lines to normalize standalone/radio option labels
+  (`A`, `OA`, `O B`, `(A)`, etc.) and uses a deterministic fallback parser when the reader model
+  misses or merges options. Card-style layouts with a SCENARIO paragraph and A-D badges now extract
+  reliably.
 
 - WLED answer colors now treat numeric option labels the same as letters: 1/A red, 2/B green,
   3/C blue, 4/D yellow, 5/E magenta.
