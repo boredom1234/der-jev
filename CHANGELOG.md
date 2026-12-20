@@ -11,6 +11,8 @@ All notable changes to Der Jev are documented here. The format is based on
   message, TalkBack announcement, and success haptic. Failed saves are announced as well.
 - WLED answer colors now use a persistent local WebSocket with automatic HTTP fallback for
   unsupported devices, oversized payloads, and connection failures.
+- The reader now extracts only the first multiple-choice question in reading order, and the
+  decider answers only that question.
 
 ## [1.9.1] - 2026-12-19
 

@@ -105,7 +105,7 @@ function AnswerBody({
       <View style={styles.loadingRow}>
         <ActivityIndicator size="small" color={colors.accent} />
         <Text style={styles.stateText}>
-          {phase === 'reading' ? 'Reading the questions…' : 'Asking the decider…'}
+          {phase === 'reading' ? 'Reading the question…' : 'Asking the decider…'}
         </Text>
       </View>
     );
@@ -137,7 +137,7 @@ function AnswerBody({
     return (
       <View>
         <Text style={styles.stateText}>
-          No multiple-choice questions found. Try a clearer photo or include the options.
+          No multiple-choice question found. Try a clearer photo or include the options.
         </Text>
         <PrimaryButton label="Try again" onPress={onAsk} />
       </View>
@@ -168,7 +168,8 @@ function AnswerBody({
   return (
     <View>
       <Text style={styles.stateText}>
-        A free reader will extract the questions, then the decider will answer them.
+        A free reader will extract the first multiple-choice question, then the decider will
+        answer it.
       </Text>
       <PrimaryButton label="Answer with decider" onPress={onAsk} />
     </View>

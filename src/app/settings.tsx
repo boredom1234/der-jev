@@ -136,8 +136,8 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>OpenRouter</Text>
           <Text style={styles.cardBody}>
-            Scan text and answer multiple-choice questions with a reader and decider through
-            OpenRouter. Create a key at openrouter.ai/settings/keys.
+            Scan text and answer the first multiple-choice question with a reader and decider
+            through OpenRouter. Create a key at openrouter.ai/settings/keys.
           </Text>
 
           {loading ? (
@@ -235,9 +235,9 @@ export default function SettingsScreen() {
           <Text style={styles.cardTitle}>Privacy</Text>
           <Text style={styles.cardBody}>
             Text recognition runs on your phone with Google ML Kit. When you tap Answer, the scanned
-            text is sent to OpenRouter. A reader model extracts the questions, then the selected
-            decider model chooses the answers. The image is not uploaded. Providers may retain
-            prompts. Your key is encrypted on this device and is not sent anywhere else.
+            text is sent to OpenRouter. A reader model extracts the first question, then the
+            selected decider model chooses its answer. The image is not uploaded. Providers may
+            retain prompts. Your key is encrypted on this device and is not sent anywhere else.
           </Text>
         </View>
 

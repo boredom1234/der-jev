@@ -71,7 +71,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   timings.
 - `src/hooks/use-save-feedback.ts` — transient save confirmation state, timer cleanup, TalkBack
   announcement, and success haptic shared by the Settings save buttons.
-- `src/lib/reader.ts` — reader request, default model, JSON validation, and extraction fallback.
+- `src/lib/reader.ts` — reader request for the first multiple-choice question, default model,
+  JSON validation, and extraction fallback.
 - `src/lib/ocr-text.ts` — OCR line normalization and deterministic fallback question parser.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/decider-model.ts` — SecureStore decider model selection.
@@ -204,6 +205,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   a deterministic fallback reconstructs questions/options when the reader omits or merges options.
   Card layouts with SCENARIO context and badge labels are covered; do not remove this fallback
   without a replacement validation path.
+- Only the first multiple-choice question in reading order is answered. The reader prompt,
+  strict schema (`maxItems: 1`), and deterministic slice before fallback comparison enforce it.
+  Use singular question/answer wording in UI copy.
 - A failed question should not hide the other answers. Retry only the affected question.
 - Answer timings use `performance.now()` around the awaited reader/decider calls. Retry timings are
   keyed by question index and cleared when that retry starts; they are set only when an answer

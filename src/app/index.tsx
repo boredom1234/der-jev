@@ -13,7 +13,7 @@ import { useAnswer } from '@/hooks/use-answer';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
 import { collectAnswerLabels } from '@/lib/wled';
 import { syncAnswerColors } from '@/lib/wled-client';
-import { colors, fonts, plurals } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 export default function HomeScreen() {
   const scanner = useOcrScanner();
@@ -74,14 +74,12 @@ export default function HomeScreen() {
     }
 
     if (answer.status === 'ready') {
-      AccessibilityInfo.announceForAccessibility(
-        `Answers ready for ${plurals(answer.items.length, 'question')}.`
-      );
+      AccessibilityInfo.announceForAccessibility('Answer ready for 1 question.');
       return;
     }
 
     if (answer.status === 'empty') {
-      AccessibilityInfo.announceForAccessibility('No multiple-choice questions found.');
+      AccessibilityInfo.announceForAccessibility('No multiple-choice question found.');
       return;
     }
 
@@ -92,7 +90,7 @@ export default function HomeScreen() {
 
     if (answer.status === 'missing-key') {
       AccessibilityInfo.announceForAccessibility(
-        'Add your OpenRouter key in Settings to answer questions.'
+        'Add your OpenRouter key in Settings to answer a question.'
       );
     }
   }, [answer.status, answer.items.length]);
