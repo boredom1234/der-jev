@@ -72,7 +72,7 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/hooks/use-save-feedback.ts` — transient save confirmation state, timer cleanup, TalkBack
   announcement, and success haptic shared by the Settings save buttons.
 - `src/lib/reader.ts` — reader request for the first multiple-choice question, default model,
-  JSON validation, and extraction fallback.
+  JSON validation, selection metadata, and extraction fallback.
 - `src/lib/ocr-text.ts` — OCR line normalization and deterministic fallback question parser.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
 - `src/lib/decider-model.ts` — SecureStore decider model selection.

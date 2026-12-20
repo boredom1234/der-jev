@@ -3,7 +3,7 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
-## [Unreleased]
+## [1.10.0] - 2026-12-20
 
 ### Changed
 
@@ -16,6 +16,7 @@ All notable changes to Der Jev are documented here. The format is based on
 - Multi-answer questions show up to the requested number of top options by probability
   (default cap 2), fall back to the single winner when probabilities are unavailable, and send
   all selected labels to WLED.
+- Bumped the app to 1.10.0 (versionCode 19).
 
 ## [1.9.1] - 2026-12-19
 
