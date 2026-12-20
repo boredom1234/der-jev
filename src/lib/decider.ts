@@ -1,4 +1,5 @@
-import type { AnswerOutcome, McqOption, McqQuestion } from '@/lib/mcq';
+import { selectAnswerOptions } from '@/lib/answer-selection';
+import type { AnswerOutcome, McqQuestion } from '@/lib/mcq';
 import { OpenRouterRequestError, postOpenRouter } from '@/lib/openrouter';
 
 export const DEFAULT_DECIDER_MODEL = 'typesafe/jev-1.16';
@@ -138,37 +139,6 @@ function readAnswer(question: McqQuestion, answer: DecisionAnswer | undefined): 
     },
     error: null,
   };
-}
-
-function selectAnswerOptions(
-  question: McqQuestion,
-  winner: McqOption,
-  probabilities: Record<string, number>
-): McqOption[] {
-  if (!question.multiSelect) {
-    return [winner];
-  }
-
-  const desired = Math.max(
-    1,
-    Math.min(question.options.length, question.selectionCount ?? 2)
-  );
-
-  if (desired === 1) {
-    return [winner];
-  }
-
-  const order = new Map(question.options.map((option, index) => [option.label, index]));
-  const ranked = question.options
-    .filter(
-      (option) => option.label !== winner.label && probabilities[option.label] !== undefined
-    )
-    .sort((a, b) => {
-      const probabilityDiff = probabilities[b.label] - probabilities[a.label];
-      return probabilityDiff || (order.get(a.label) ?? 0) - (order.get(b.label) ?? 0);
-    });
-
-  return [winner, ...ranked.slice(0, desired - 1)];
 }
 
 function readProbabilities(

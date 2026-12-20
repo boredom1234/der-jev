@@ -53,10 +53,11 @@ npm start                  # start Metro only (open the installed dev build)
 npm run prebuild           # regenerate android/ from app.json
 npx tsc --noEmit           # typecheck
 npx expo lint              # lint
+npm test                   # deterministic local eval (no API calls; Node 24)
 ```
 
-Requirements: Node 20+, JDK 17, Android SDK (platform 37, NDK 27), and an Android device or
-emulator running API 24 or newer.
+Requirements: Node 20+ for app builds (Node 24 for the local eval), JDK 17, Android SDK
+(platform 37, NDK 27), and an Android device or emulator running API 24 or newer.
 
 ## Build a release APK
 

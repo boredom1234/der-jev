@@ -87,7 +87,9 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/crop.ts` — normalized crop rectangle math and source-pixel conversion.
 - `src/lib/image.ts` — shared JPEG normalization for uncropped and cropped images.
 - `src/lib/auto-mode.ts` — SecureStore auto-mode flag.
-- `src/lib/decider.ts` — Decisions API request (v1) and answer mapping.
+- `src/lib/decider.ts` — Decisions API request (v1), answer mapping, and top-pick use.
+- `src/lib/answer-selection.ts` — pure top-pick selection from option probabilities, shared with
+  the local eval.
 - `src/lib/openrouter.ts` — shared HTTP and error layer.
 - `src/lib/mcq.ts` — question/option/answer types and normalization.
 - `src/lib/api-key.ts` — SecureStore key handling.
@@ -157,6 +159,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - Use clear names. Add comments only for non-obvious decisions.
 - Avoid dead code, duplicated strings, and unnecessary dependencies.
 - Run `npx tsc --noEmit` and `npx expo lint` before finishing.
+- Run `npm test` for the deterministic local eval (no API calls): selection hints, OCR fallback
+  metadata, normalization, top-pick selection, and WLED frame limits.
 - Test native/OCR changes on a real Android device.
 
 ## Security

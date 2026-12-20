@@ -60,6 +60,7 @@ function parsePush(data: unknown): WledSocketPush | null {
 }
 
 export class WledSocket {
+  private readonly onPush: (push: WledSocketPush, host: string) => void;
   private host: string | null = null;
   private socket: WebSocket | null = null;
   private generation = 0;
@@ -68,7 +69,9 @@ export class WledSocket {
   private connecting: Promise<void> | null = null;
   private queue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly onPush: (push: WledSocketPush, host: string) => void) {}
+  constructor(onPush: (push: WledSocketPush, host: string) => void) {
+    this.onPush = onPush;
+  }
 
   connect(host: string, timeoutMs: number): Promise<void> {
     if (this.host === host) {
