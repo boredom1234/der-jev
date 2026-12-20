@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { BrightnessSlider } from '@/components/BrightnessSlider';
+import { SaveFeedback } from '@/components/SaveFeedback';
+import { useSaveFeedback } from '@/hooks/use-save-feedback';
 import {
   DEFAULT_WLED_BRIGHTNESS,
   DEFAULT_WLED_HOST,
@@ -26,6 +28,7 @@ export function WledCard() {
   const [brightness, setBrightness] = useState(DEFAULT_WLED_BRIGHTNESS);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const feedback = useSaveFeedback();
 
   useEffect(() => {
     let active = true;
@@ -62,18 +65,24 @@ export function WledCard() {
     const normalized = normalizeWledHost(host);
 
     if (!normalized) {
-      setError('Enter an IP or hostname, like 192.168.1.3 or wled.local.');
+      const message = 'Enter an IP or hostname, like 192.168.1.3 or wled.local.';
+      setError(message);
+      feedback.showError(message);
       return;
     }
 
     setSaving(true);
+    feedback.clearSaved();
 
     try {
       await saveWledHost(normalized);
       setHost(normalized);
       setError(null);
+      feedback.showSaved('WLED address saved');
     } catch {
-      setError('Could not save the WLED address on this device.');
+      const message = 'Could not save the WLED address on this device.';
+      setError(message);
+      feedback.showError(message);
     } finally {
       setSaving(false);
     }
@@ -106,6 +115,7 @@ export function WledCard() {
             onChangeText={(value) => {
               setHost(value);
               setError(null);
+              feedback.clearSaved();
             }}
             placeholder={DEFAULT_WLED_HOST}
             placeholderTextColor={colors.faint}
@@ -135,6 +145,7 @@ export function WledCard() {
               <Text style={styles.saveText}>Save</Text>
             )}
           </Pressable>
+          {feedback.saved ? <SaveFeedback message="WLED address saved" /> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={styles.brightnessHeader}>

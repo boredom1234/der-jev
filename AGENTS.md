@@ -69,6 +69,8 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
   image normalization, gallery pending-result recovery, ML Kit OCR.
 - `src/hooks/use-answer.ts` — reader + decider pipeline, phases, retry, timeout, and per-call
   timings.
+- `src/hooks/use-save-feedback.ts` — transient save confirmation state, timer cleanup, TalkBack
+  announcement, and success haptic shared by the Settings save buttons.
 - `src/lib/reader.ts` — reader request, default model, JSON validation, and extraction fallback.
 - `src/lib/ocr-text.ts` — OCR line normalization and deterministic fallback question parser.
 - `src/lib/reader-model.ts` — SecureStore reader model selection.
@@ -89,6 +91,7 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/components/` — `BrandBar`, `ScanSheet`, `ResultSection`, `AnswerCard`,
   `QuestionAnswer`, `ActionBar`, `CameraModal`, `CropModal`, `ModelPickerScreen`,
   `ModelsCard`, `LimitsCard`, `ScanModeCard`, `WledCard`, `AboutCard`.
+- `src/components/SaveFeedback.tsx` — inline checkmark confirmation shown after a successful save.
 - `src/theme.ts` — colors, radii, shadow, display font, and shared `plurals`/`formatDuration`
   helpers.
 - `CHANGELOG.md` — release history.

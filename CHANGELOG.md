@@ -3,6 +3,13 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+
+- Settings now confirms successful OpenRouter API key and WLED address saves with an inline
+  message, TalkBack announcement, and success haptic. Failed saves are announced as well.
+
 ## [1.9.1] - 2026-12-19
 
 ### Fixed

@@ -17,7 +17,9 @@ import { AboutCard } from '@/components/AboutCard';
 import { LimitsCard } from '@/components/LimitsCard';
 import { ModelsCard } from '@/components/ModelsCard';
 import { ScanModeCard } from '@/components/ScanModeCard';
+import { SaveFeedback } from '@/components/SaveFeedback';
 import { WledCard } from '@/components/WledCard';
+import { useSaveFeedback } from '@/hooks/use-save-feedback';
 import { getApiKey, removeApiKey, saveApiKey } from '@/lib/api-key';
 import { colors, radii } from '@/theme';
 
@@ -29,6 +31,7 @@ export default function SettingsScreen() {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keyVersion, setKeyVersion] = useState(0);
+  const feedback = useSaveFeedback();
 
   useEffect(() => {
     let active = true;
@@ -64,6 +67,7 @@ export default function SettingsScreen() {
 
     setSaving(true);
     setError(null);
+    feedback.clearSaved();
 
     try {
       await saveApiKey(key);
@@ -71,8 +75,11 @@ export default function SettingsScreen() {
       setKeyVersion((current) => current + 1);
       setInput('');
       setVisible(false);
+      feedback.showSaved('API key saved');
     } catch {
-      setError('Could not save the key on this device.');
+      const message = 'Could not save the key on this device.';
+      setError(message);
+      feedback.showError(message);
     } finally {
       setSaving(false);
     }
@@ -152,7 +159,10 @@ export default function SettingsScreen() {
           <View style={styles.inputRow}>
             <TextInput
               value={input}
-              onChangeText={setInput}
+              onChangeText={(value) => {
+                setInput(value);
+                feedback.clearSaved();
+              }}
               placeholder="sk-or-v1-..."
               placeholderTextColor={colors.faint}
               secureTextEntry={!visible}
@@ -197,6 +207,7 @@ export default function SettingsScreen() {
             )}
           </Pressable>
 
+          {feedback.saved ? <SaveFeedback message="API key saved" /> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <Pressable
