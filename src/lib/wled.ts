@@ -36,6 +36,8 @@ export type WledSettings = {
 };
 
 export type WledInfo = {
+  arch?: unknown;
+  ws?: unknown;
   leds?: {
     count?: unknown;
     maxseg?: unknown;

@@ -9,6 +9,8 @@ All notable changes to Der Jev are documented here. The format is based on
 
 - Settings now confirms successful OpenRouter API key and WLED address saves with an inline
   message, TalkBack announcement, and success haptic. Failed saves are announced as well.
+- WLED answer colors now use a persistent local WebSocket with automatic HTTP fallback for
+  unsupported devices, oversized payloads, and connection failures.
 
 ## [1.9.1] - 2026-12-19
 

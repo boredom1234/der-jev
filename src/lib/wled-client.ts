@@ -7,6 +7,11 @@ import {
   type WledInfo,
   type WledState,
 } from '@/lib/wled';
+import {
+  WledSocket,
+  fitsWledSocketFrame,
+  type WledSocketPush,
+} from '@/lib/wled-socket';
 
 const WLED_REQUEST_TIMEOUT_MS = 4000;
 const WLED_HOLD_MS = 3500;
@@ -44,6 +49,32 @@ let offTimer: ReturnType<typeof setTimeout> | null = null;
 let requestSequence = 0;
 let activeController: AbortController | null = null;
 
+function applySocketPush(push: WledSocketPush, host: string): void {
+  const info = push.info;
+  const segments = push.state?.seg;
+
+  if (info && typeof info === 'object') {
+    const segmentCount = Array.isArray(segments)
+      ? readSegmentCount(segments)
+      : cachedInfo?.host === host
+        ? cachedInfo.segmentCount
+        : (readPositiveInt(info.leds?.maxseg) ?? 0);
+    cachedInfo = { host, info, segmentCount };
+    return;
+  }
+
+  if (cachedInfo?.host === host && Array.isArray(segments)) {
+    cachedInfo = { ...cachedInfo, segmentCount: readSegmentCount(segments) };
+  }
+}
+
+const socket = new WledSocket(applySocketPush);
+
+export function closeWledConnection(): void {
+  socket.close();
+  cachedInfo = null;
+}
+
 export async function syncAnswerColors(labels: string): Promise<void> {
   if (!labels) {
     return;
@@ -53,6 +84,7 @@ export async function syncAnswerColors(labels: string): Promise<void> {
   const host = normalizeWledHost(settings.host);
 
   if (!settings.enabled || !host) {
+    closeWledConnection();
     return;
   }
 
@@ -63,6 +95,7 @@ export async function syncAnswerColors(labels: string): Promise<void> {
 
   await runWithRetry(sequence, async (signal, setStage) => {
     setStage('info');
+    const socketReady = await connectWledSocket(host, signal);
     const device = await getWledInfo(host, signal);
     const state = buildWledState(
       labels,
@@ -76,7 +109,7 @@ export async function syncAnswerColors(labels: string): Promise<void> {
     }
 
     setStage('state');
-    await postWledState(host, state, signal);
+    await sendWledState(host, state, signal, device.info, socketReady);
 
     if (cachedInfo?.host === host) {
       cachedInfo = { ...cachedInfo, segmentCount: countActiveSegments(state) };
@@ -86,6 +119,78 @@ export async function syncAnswerColors(labels: string): Promise<void> {
   if (sequence === requestSequence) {
     scheduleWledOff(host, sequence);
   }
+}
+
+async function connectWledSocket(host: string, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) {
+    throw new Error('WLED request aborted');
+  }
+
+  try {
+    await socket.connect(host, WLED_REQUEST_TIMEOUT_MS);
+    return true;
+  } catch (error) {
+    if (signal.aborted) {
+      throw error;
+    }
+
+    const detail = error instanceof Error ? error.message : 'unknown error';
+    console.warn(`WLED ws connect failed: ${detail}; falling back to HTTP`);
+    return false;
+  }
+}
+
+async function sendWledState(
+  host: string,
+  state: WledState,
+  signal: AbortSignal,
+  info: WledInfo,
+  socketReady: boolean
+): Promise<void> {
+  const payload = JSON.stringify(state);
+
+  if (socketReady) {
+    if (!fitsWledSocketFrame(payload, info.arch)) {
+      console.warn(`WLED ws payload too large (${payload.length} bytes); falling back to HTTP`);
+    } else {
+      const result = await socket.send(payload, WLED_REQUEST_TIMEOUT_MS);
+
+      if (result.ok) {
+        return;
+      }
+
+      console.warn(
+        `WLED ws state failed (${result.reason}: ${result.detail}); falling back to HTTP`
+      );
+
+      if (signal.aborted) {
+        throw new Error('WLED request aborted');
+      }
+    }
+  }
+
+  await postWledState(host, state, signal);
+}
+
+async function sendOffState(host: string, signal: AbortSignal): Promise<void> {
+  const state: WledOffState = { on: false, tt: WLED_TRANSITION };
+  const socketReady = await connectWledSocket(host, signal);
+
+  if (socketReady) {
+    const result = await socket.send(JSON.stringify(state), WLED_REQUEST_TIMEOUT_MS);
+
+    if (result.ok) {
+      return;
+    }
+
+    console.warn(`WLED ws off failed (${result.reason}: ${result.detail}); falling back to HTTP`);
+
+    if (signal.aborted) {
+      throw new Error('WLED request aborted');
+    }
+  }
+
+  await postWledState(host, state, signal);
 }
 
 async function runWithRetry(
@@ -225,7 +330,13 @@ function scheduleWledOff(host: string, sequence: number): void {
     if (sequence === requestSequence) {
       void runWithRetry(sequence, (signal, setStage) => {
         setStage('off');
-        return postWledState(host, { on: false, tt: WLED_TRANSITION }, signal);
+        return sendOffState(host, signal);
+      }).then(async () => {
+        const settings = await getWledSettings();
+
+        if (!settings.enabled) {
+          closeWledConnection();
+        }
       });
     }
   }, WLED_HOLD_MS);

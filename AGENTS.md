@@ -77,8 +77,10 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - `src/lib/decider-model.ts` — SecureStore decider model selection.
 - `src/lib/wled.ts` — optional WLED answer colors: SecureStore settings, label-to-color
   mapping, and matrix/strip segment payload.
-- `src/lib/wled-client.ts` — best-effort WLED HTTP client: cached `/json/si`, connection-close
-  requests, retry, auto-off timer, and failure diagnostics.
+- `src/lib/wled-socket.ts` — persistent WLED WebSocket transport, frame-size limits, serialized
+  sends, acknowledgment handling, and reconnect/close lifecycle.
+- `src/lib/wled-client.ts` — best-effort WLED client: WebSocket-first state updates with HTTP
+  fallback, cached device info, retry, auto-off timer, and failure diagnostics.
 - `src/lib/models.ts` — OpenRouter model list request and mapping for reader/chat and
   decider/decisions filters.
 - `src/lib/crop.ts` — normalized crop rectangle math and source-pixel conversion.

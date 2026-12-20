@@ -11,6 +11,7 @@ import {
 import { BrightnessSlider } from '@/components/BrightnessSlider';
 import { SaveFeedback } from '@/components/SaveFeedback';
 import { useSaveFeedback } from '@/hooks/use-save-feedback';
+import { closeWledConnection } from '@/lib/wled-client';
 import {
   DEFAULT_WLED_BRIGHTNESS,
   DEFAULT_WLED_HOST,
@@ -52,6 +53,10 @@ export function WledCard() {
     saveWledEnabled(nextEnabled).catch((caught) => {
       console.warn('Could not save WLED setting', caught);
     });
+
+    if (!nextEnabled) {
+      closeWledConnection();
+    }
   };
 
   const handleBrightnessComplete = (nextBrightness: number) => {
@@ -78,6 +83,7 @@ export function WledCard() {
       await saveWledHost(normalized);
       setHost(normalized);
       setError(null);
+      closeWledConnection();
       feedback.showSaved('WLED address saved');
     } catch {
       const message = 'Could not save the WLED address on this device.';
