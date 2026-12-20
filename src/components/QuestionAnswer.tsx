@@ -21,8 +21,14 @@ export function QuestionAnswer({
   onRetry,
 }: Props) {
   const answer = item.answer;
-  const chosenPercent = answer ? getOptionPercent(answer.option, answer) : null;
-  const lowConfidence = chosenPercent !== null && chosenPercent < 60;
+  const selectedOptions = answer?.selectedOptions ?? [];
+  const selectedLabels = new Set(selectedOptions.map((option) => option.label));
+  const selectedPercents = answer
+    ? selectedOptions
+        .map((option) => getOptionPercent(option, answer))
+        .filter((percent): percent is number => percent !== null)
+    : [];
+  const lowConfidence = selectedPercents.some((percent) => percent < 60);
 
   return (
     <View style={[styles.question, index > 0 && styles.questionDivider]}>
@@ -61,14 +67,18 @@ export function QuestionAnswer({
 
       {answer ? (
         <>
-          <Text style={styles.answerMeta}>Decider chose option {answer.option.label}</Text>
+          <Text style={styles.answerMeta}>
+            {item.question.multiSelect
+              ? `Decider top picks: ${selectedOptions.map((option) => option.label).join(', ')}`
+              : `Decider chose option ${selectedOptions[0]?.label ?? ''}`}
+          </Text>
 
           {item.error ? <Text style={styles.retryError}>{item.error}</Text> : null}
 
           <Text style={styles.optionsLabel}>All options</Text>
 
           {item.question.options.map((option) => {
-            const isChosen = option.label === answer.option.label;
+            const isChosen = selectedLabels.has(option.label);
             const optionPercent = getOptionPercent(option, answer);
 
             return (
@@ -82,7 +92,11 @@ export function QuestionAnswer({
                       {option.label}
                     </Text>
                   </View>
-                  {isChosen ? <Text style={styles.deciderBadge}>Decider</Text> : null}
+                  {isChosen ? (
+                    <Text style={styles.deciderBadge}>
+                      {item.question.multiSelect ? 'Top pick' : 'Decider'}
+                    </Text>
+                  ) : null}
                   {optionPercent === null ? null : (
                     <Text style={[styles.optionPercent, isChosen && styles.optionPercentChosen]}>
                       {optionPercent}%
@@ -106,7 +120,11 @@ export function QuestionAnswer({
           {lowConfidence ? (
             <View style={styles.warning}>
               <Ionicons name="alert-circle-outline" size={14} color={colors.accentInk} />
-              <Text style={styles.warningText}>Low confidence — double-check this answer.</Text>
+              <Text style={styles.warningText}>
+                {item.question.multiSelect
+                  ? 'Low confidence — double-check these answers.'
+                  : 'Low confidence — double-check this answer.'}
+              </Text>
             </View>
           ) : null}
         </>
@@ -126,7 +144,11 @@ function getOptionPercent(option: McqOption, answer: McqAnswer): number | null {
     return Math.max(0, Math.min(100, Math.round(probability * 100)));
   }
 
-  if (option.label === answer.option.label && answer.confidence !== null) {
+  const isSelected = answer.selectedOptions.some(
+    (selected) => selected.label === option.label
+  );
+
+  if (isSelected && answer.confidence !== null) {
     return Math.max(0, Math.min(100, Math.round(answer.confidence * 100)));
   }
 

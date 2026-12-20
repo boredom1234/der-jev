@@ -163,10 +163,12 @@ export function collectAnswerLabels(items: AnswerOutcome[]): string {
   const labels = new Set<ColorKey>();
 
   for (const item of items) {
-    const label = resolveColorKey(item.answer?.option.label ?? '');
+    for (const selected of item.answer?.selectedOptions ?? []) {
+      const label = resolveColorKey(selected.label);
 
-    if (label) {
-      labels.add(label);
+      if (label) {
+        labels.add(label);
+      }
     }
   }
 

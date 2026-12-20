@@ -6,10 +6,12 @@ export type McqOption = {
 export type McqQuestion = {
   prompt: string;
   options: McqOption[];
+  multiSelect: boolean;
+  selectionCount: number | null;
 };
 
 export type McqAnswer = {
-  option: McqOption;
+  selectedOptions: McqOption[];
   confidence: number | null;
   probabilities: Record<string, number>;
 };
@@ -31,6 +33,8 @@ type RawOption = {
 type RawQuestion = {
   prompt?: unknown;
   options?: unknown;
+  multiSelect?: unknown;
+  selectionCount?: unknown;
 };
 
 export function normalizeQuestions(raw: unknown): McqQuestion[] {
@@ -76,8 +80,24 @@ function normalizeQuestion(raw: unknown): McqQuestion | null {
     labels.size === options.length
       ? options
       : options.map((option, index) => ({ ...option, label: String(index + 1) }));
+  const selectionCount = normalizeSelectionCount(candidate.selectionCount);
+  const multiSelect =
+    selectionCount !== null ? selectionCount > 1 : candidate.multiSelect === true;
 
-  return { prompt, options: normalizedOptions };
+  return { prompt, options: normalizedOptions, multiSelect, selectionCount };
+}
+
+function normalizeSelectionCount(value: unknown): number | null {
+  if (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_OPTIONS
+  ) {
+    return value;
+  }
+
+  return null;
 }
 
 function normalizeOption(raw: unknown, index: number): McqOption | null {

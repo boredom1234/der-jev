@@ -98,7 +98,7 @@ export function WledCard() {
     <View style={styles.card}>
       <Text style={styles.cardTitle}>WLED</Text>
       <Text style={styles.description}>
-        Glow your WLED matrix in the color of the displayed answer for 3.5 seconds. Only answer
+        Glow your WLED matrix in the colors of the displayed answers for 3.5 seconds. Only answer
         colors are sent to your WLED device on your local network.
       </Text>
 

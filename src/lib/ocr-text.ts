@@ -14,7 +14,62 @@ export type FallbackOption = {
 export type FallbackQuestion = {
   prompt: string;
   options: FallbackOption[];
+  multiSelect: boolean;
+  selectionCount: number | null;
 };
+
+export type SelectionHint = {
+  multiSelect: boolean;
+  selectionCount: number | null;
+};
+
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+
+const COUNT_CUE =
+  /\b(?:which|choose|select|pick|identify)\s+(?:the\s+)?(one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\b/i;
+const MULTI_CUES = [
+  /\ball\s+that\s+apply\b/i,
+  /\b(?:select|choose|pick)\s+(?:all|any)\b/i,
+  /\b(?:select|choose|pick)\s+(?:the\s+)?(?:answers?|options?)\s+that\s+apply\b/i,
+];
+const SINGLE_CUES = [
+  /\b(?:choose|select|pick)\s+(?:the\s+)?(?:single|one)\b/i,
+  /\bsingle\s+(?:best\s+)?answer\b/i,
+];
+
+export function detectSelectionHint(text: string): SelectionHint | null {
+  const countMatch = COUNT_CUE.exec(text);
+
+  if (countMatch) {
+    const raw = countMatch[1].toLowerCase();
+    const count = NUMBER_WORDS[raw] ?? Number(raw);
+
+    if (Number.isInteger(count) && count >= 1 && count <= 10) {
+      return { multiSelect: count > 1, selectionCount: count };
+    }
+  }
+
+  if (MULTI_CUES.some((pattern) => pattern.test(text))) {
+    return { multiSelect: true, selectionCount: null };
+  }
+
+  if (SINGLE_CUES.some((pattern) => pattern.test(text))) {
+    return { multiSelect: false, selectionCount: 1 };
+  }
+
+  return null;
+}
 
 const STANDALONE_MARKER =
   /^(?:[O0]\s*)?[\[(]?\s*([A-Ja-j]|10|[1-9])\s*[\]).:}-]?$/;
@@ -92,7 +147,9 @@ export function extractFallbackQuestions(preparedText: string): FallbackQuestion
     const first = group[0];
     const nextGroup = groups[groupIndex + 1];
     const groupLimit = nextGroup ? nextGroup[0].index : lines.length;
-    const prompt = collectPrompt(lines.slice(previousPromptEnd, first.index));
+    const promptLines = lines.slice(previousPromptEnd, first.index);
+    const prompt = collectPrompt(promptLines);
+    const selectionHint = detectSelectionHint(promptLines.join('\n'));
     const options: FallbackOption[] = [];
 
     group.forEach((marker, optionIndex) => {
@@ -111,7 +168,12 @@ export function extractFallbackQuestions(preparedText: string): FallbackQuestion
     });
 
     if (prompt && options.length >= 2) {
-      questions.push({ prompt, options });
+      questions.push({
+        prompt,
+        options,
+        multiSelect: selectionHint?.multiSelect ?? false,
+        selectionCount: selectionHint?.selectionCount ?? null,
+      });
     }
 
     const lastMarker = group[group.length - 1];

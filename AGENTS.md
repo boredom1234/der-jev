@@ -208,6 +208,14 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 - Only the first multiple-choice question in reading order is answered. The reader prompt,
   strict schema (`maxItems: 1`), and deterministic slice before fallback comparison enforce it.
   Use singular question/answer wording in UI copy.
+- Multi-answer questions use reader metadata (`multiSelect`/`selectionCount`) plus explicit
+  deterministic selection cues; cues override reader metadata when present. Keep the existing
+  Decisions `choice` request (do not switch to `multi_choice`) and rank options only by the
+  `probabilities` map: always include the winning choice, honor explicit counts, otherwise cap
+  at 2, and fall back to the winner when probabilities are missing. `confidence` is a
+  concentration score on Choice, not per-option correctness.
+- WLED answer colors collect labels from all selected options; `McqAnswer.selectedOptions`
+  replaces the old singular `option`.
 - A failed question should not hide the other answers. Retry only the affected question.
 - Answer timings use `performance.now()` around the awaited reader/decider calls. Retry timings are
   keyed by question index and cleared when that retry starts; they are set only when an answer

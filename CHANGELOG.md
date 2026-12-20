@@ -13,6 +13,9 @@ All notable changes to Der Jev are documented here. The format is based on
   unsupported devices, oversized payloads, and connection failures.
 - The reader now extracts only the first multiple-choice question in reading order, and the
   decider answers only that question.
+- Multi-answer questions show up to the requested number of top options by probability
+  (default cap 2), fall back to the single winner when probabilities are unavailable, and send
+  all selected labels to WLED.
 
 ## [1.9.1] - 2026-12-19
 

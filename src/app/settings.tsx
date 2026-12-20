@@ -236,8 +236,9 @@ export default function SettingsScreen() {
           <Text style={styles.cardBody}>
             Text recognition runs on your phone with Google ML Kit. When you tap Answer, the scanned
             text is sent to OpenRouter. A reader model extracts the first question, then the
-            selected decider model chooses its answer. The image is not uploaded. Providers may
-            retain prompts. Your key is encrypted on this device and is not sent anywhere else.
+            selected decider model chooses its answer or top picks. The image is not uploaded.
+            Providers may retain prompts. Your key is encrypted on this device and is not sent
+            anywhere else.
           </Text>
         </View>
 
