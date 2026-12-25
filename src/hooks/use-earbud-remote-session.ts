@@ -11,6 +11,8 @@ type Options = {
 };
 
 const START_ERROR = "Earbud remote couldn't start. Reinstall this build and try again.";
+const MEDIA_BUSY_ERROR =
+  "Earbud remote couldn't pause the other audio. Stop it and try arming again.";
 
 export function useEarbudRemoteSession({
   active,
@@ -54,24 +56,35 @@ export function useEarbudRemoteSession({
       }
     };
 
+    const reportStartFailure = (message: string) => {
+      actionSubscription.remove();
+      stoppedSubscription.remove();
+
+      if (!cancelled) {
+        onStartErrorRef.current(message);
+      }
+    };
+
     const startSession = async () => {
       try {
-        await EarbudRemote.startListening([...actions]);
+        const listening = await EarbudRemote.startListening([...actions]);
 
         if (cancelled) {
-          await stopSession();
+          if (listening) {
+            await stopSession();
+          }
+          return;
+        }
+
+        if (!listening) {
+          reportStartFailure(MEDIA_BUSY_ERROR);
           return;
         }
 
         started = true;
       } catch (caught) {
         console.warn('Could not start the earbud remote', caught);
-        actionSubscription.remove();
-        stoppedSubscription.remove();
-
-        if (!cancelled) {
-          onStartErrorRef.current(START_ERROR);
-        }
+        reportStartFailure(START_ERROR);
       }
     };
 

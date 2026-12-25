@@ -158,8 +158,8 @@ export function EarbudRemoteCheckCard({ trigger }: Props) {
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Check earbud button</Text>
       <Text style={styles.cardBody}>
-        See which media command your earbuds send. This listens for one press and never takes a
-        photo.
+        See which media command your earbuds send. This briefly pauses other media, listens for
+        one press, and never takes a photo.
       </Text>
 
       <Pressable

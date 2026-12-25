@@ -15,7 +15,7 @@ type Subscription = {
 };
 
 declare class EarbudRemoteNativeModule extends NativeModule<EarbudRemoteEvents> {
-  startListening(actions: EarbudRemoteAction[]): Promise<void>;
+  startListening(actions: EarbudRemoteAction[]): Promise<boolean>;
   stopListening(): Promise<void>;
 }
 
@@ -34,7 +34,7 @@ export const EarbudRemote = {
     return nativeModule?.addListener('onStopped', listener) ?? noopSubscription;
   },
 
-  startListening(actions: EarbudRemoteAction[]): Promise<void> {
+  startListening(actions: EarbudRemoteAction[]): Promise<boolean> {
     if (!nativeModule) {
       return Promise.reject(new Error('Earbud remote is not available in this build.'));
     }

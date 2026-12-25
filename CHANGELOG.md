@@ -19,6 +19,9 @@ All notable changes to Der Jev are documented here. The format is based on
 - Camera captures now wait 700 ms after the preview opens for autofocus to settle. The shutter
   shows a focusing state until then, and a queued Earbud remote capture fires automatically when
   focus time ends.
+- Arming the Earbud remote now pauses other media temporarily and takes over media buttons, so
+  earbud controls no longer keep controlling music while armed. Disarming or leaving Home releases
+  audio focus.
 
 ## [1.10.0] - 2026-12-20
 

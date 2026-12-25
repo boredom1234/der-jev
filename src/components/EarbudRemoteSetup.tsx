@@ -230,8 +230,9 @@ export function EarbudRemoteSetup() {
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Good to know</Text>
               <Text style={styles.note}>
-                While armed, the chosen control goes to Der Jev instead of your music app. Disarming
-                returns it to Android.
+                Arming temporarily pauses other media, plays no audible sound, and gives the chosen
+                control to Der Jev. Disarming or leaving Home releases it so your music app can
+                take over again.
               </Text>
               <Text style={styles.note}>
                 Der Jev cannot tell which Bluetooth device sent a button, so the selected action
