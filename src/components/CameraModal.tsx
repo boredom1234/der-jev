@@ -17,6 +17,10 @@ import { colors, radii } from '@/theme';
 
 type Props = {
   visible: boolean;
+  captureRequestId: number | null;
+  onCaptureBegin: () => void;
+  onCaptureEnd: () => void;
+  onCaptureRequestCancel: () => void;
   onClose: () => void;
   onCaptured: (photo: {
     uri: string;
@@ -25,21 +29,32 @@ type Props = {
   }) => void | Promise<void>;
 };
 
-export function CameraModal({ visible, onClose, onCaptured }: Props) {
+export function CameraModal(props: Props) {
+  const { visible } = props;
+
   if (!visible) {
     return null;
   }
 
   return (
-    <Modal visible animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <CameraContent onClose={onClose} onCaptured={onCaptured} />
+    <Modal visible animationType="slide" statusBarTranslucent onRequestClose={props.onClose}>
+      <CameraContent {...props} />
     </Modal>
   );
 }
 
-function CameraContent({ onClose, onCaptured }: Omit<Props, 'visible'>) {
+function CameraContent({
+  captureRequestId,
+  onCaptureBegin,
+  onCaptureEnd,
+  onCaptureRequestCancel,
+  onClose,
+  onCaptured,
+}: Omit<Props, 'visible'>) {
   const cameraRef = useRef<ComponentRef<typeof CameraView>>(null);
   const requestedPermission = useRef(false);
+  const captureLock = useRef(false);
+  const handledRequest = useRef<number | null>(null);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [torchOn, setTorchOn] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -82,19 +97,27 @@ function CameraContent({ onClose, onCaptured }: Omit<Props, 'visible'>) {
     return () => subscription.remove();
   }, [getPermission]);
 
+  useEffect(() => {
+    if (permission && !permission.granted) {
+      onCaptureRequestCancel();
+    }
+  }, [onCaptureRequestCancel, permission]);
+
   const handleClose = useCallback(() => {
-    if (!capturing) {
+    if (!captureLock.current) {
       onClose();
     }
-  }, [capturing, onClose]);
+  }, [onClose]);
 
-  const handleCapture = async () => {
-    if (!cameraRef.current || !cameraReady || capturing) {
+  const handleCapture = useCallback(async () => {
+    if (!cameraRef.current || !cameraReady || captureLock.current) {
       return;
     }
 
+    captureLock.current = true;
     setCapturing(true);
     setError(null);
+    onCaptureBegin();
 
     try {
       const photo = await cameraRef.current.takePictureAsync({
@@ -112,9 +135,25 @@ function CameraContent({ onClose, onCaptured }: Omit<Props, 'visible'>) {
       console.warn('Camera capture failed', caught);
       setError('The photo could not be taken. Try again.');
     } finally {
+      captureLock.current = false;
       setCapturing(false);
+      onCaptureEnd();
     }
-  };
+  }, [cameraReady, onCaptureBegin, onCaptureEnd, onCaptured]);
+
+  useEffect(() => {
+    if (
+      captureRequestId === null ||
+      !cameraReady ||
+      captureLock.current ||
+      handledRequest.current === captureRequestId
+    ) {
+      return;
+    }
+
+    handledRequest.current = captureRequestId;
+    void handleCapture();
+  }, [cameraReady, captureRequestId, handleCapture]);
 
   const handleRequestPermission = () => {
     void requestPermission();
@@ -136,7 +175,11 @@ function CameraContent({ onClose, onCaptured }: Omit<Props, 'visible'>) {
             animateShutter={false}
             enableTorch={torchOn}
             onCameraReady={() => setCameraReady(true)}
-            onMountError={() => setError('The camera could not be started. Try again.')}
+            onMountError={() => {
+              setCameraReady(false);
+              setError('The camera could not be started. Try again.');
+              onCaptureRequestCancel();
+            }}
           />
 
           <SafeAreaView style={styles.overlay} edges={['top', 'bottom']}>

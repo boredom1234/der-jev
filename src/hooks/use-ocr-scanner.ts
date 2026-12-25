@@ -44,12 +44,16 @@ export function useOcrScanner() {
   const [autoAnswerPending, setAutoAnswerPending] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cropSource, setCropSource] = useState<CropSource | null>(null);
+  const [captureRequestId, setCaptureRequestId] = useState<number | null>(null);
 
   const requestId = useRef(0);
   const presentedUri = useRef<string | null>(null);
   const pickerInFlight = useRef(false);
   const recovering = useRef(false);
   const autoAnswer = useRef(false);
+  const captureRequestSequence = useRef(0);
+  const pendingCaptureRequest = useRef<number | null>(null);
+  const captureInProgress = useRef(false);
 
   const read = useCallback(async (uri: string) => {
     const id = ++requestId.current;
@@ -185,16 +189,52 @@ export function useOcrScanner() {
     return () => subscription.remove();
   }, [recoverPendingPhoto]);
 
+  const cancelCaptureRequest = useCallback(() => {
+    pendingCaptureRequest.current = null;
+    setCaptureRequestId(null);
+  }, []);
+
+  const requestRemoteCapture = useCallback(() => {
+    if (
+      pendingCaptureRequest.current !== null ||
+      captureInProgress.current ||
+      status === 'scanning' ||
+      cropSource !== null
+    ) {
+      return false;
+    }
+
+    const nextId = captureRequestSequence.current + 1;
+
+    captureRequestSequence.current = nextId;
+    pendingCaptureRequest.current = nextId;
+    setCaptureRequestId(nextId);
+    setCameraOpen(true);
+    return true;
+  }, [cropSource, status]);
+
+  const beginCapture = useCallback(() => {
+    pendingCaptureRequest.current = null;
+    setCaptureRequestId(null);
+    captureInProgress.current = true;
+  }, []);
+
+  const endCapture = useCallback(() => {
+    captureInProgress.current = false;
+  }, []);
+
   const openCamera = useCallback(() => {
     autoAnswer.current = false;
+    cancelCaptureRequest();
     setError(null);
     setNotice(null);
     setCameraOpen(true);
-  }, []);
+  }, [cancelCaptureRequest]);
 
   const closeCamera = useCallback(() => {
+    cancelCaptureRequest();
     setCameraOpen(false);
-  }, []);
+  }, [cancelCaptureRequest]);
 
   const capturePhoto = useCallback(
     async (photo: CapturedPhoto) => {
@@ -279,8 +319,10 @@ export function useOcrScanner() {
     requestId.current += 1;
     autoAnswer.current = false;
     presentedUri.current = null;
+    pendingCaptureRequest.current = null;
     setImageUri(null);
     setOcrUri(null);
+    setCaptureRequestId(null);
     setText('');
     setError(null);
     setNotice(null);
@@ -301,10 +343,15 @@ export function useOcrScanner() {
     autoAnswerPending,
     cameraOpen,
     cropSource,
+    captureRequestId,
     consumeAutoAnswer,
     isBusy: status === 'scanning',
     openCamera,
     closeCamera,
+    requestRemoteCapture,
+    cancelCaptureRequest,
+    beginCapture,
+    endCapture,
     capturePhoto,
     confirmCrop,
     cancelCrop,

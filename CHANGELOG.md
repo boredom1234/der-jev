@@ -3,6 +3,17 @@
 All notable changes to Der Jev are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- Optional Earbud remote in Settings. Arm it on Home to open the camera and take a photo using a
+  Bluetooth earbud's Play/Pause, Next track, or Previous track control. Includes a one-press
+  compatibility check and works with Auto Mode. The remote is active only on Home while armed,
+  requests no Bluetooth permission, and does not pair or connect devices. Earbud gestures vary by
+  model; volume, call, and assistant controls are not supported. This adds a local Android native
+  module, so a native rebuild is required.
+
 ## [1.10.0] - 2026-12-20
 
 ### Changed

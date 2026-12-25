@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AboutCard } from '@/components/AboutCard';
+import { EarbudRemoteCard } from '@/components/EarbudRemoteCard';
 import { LimitsCard } from '@/components/LimitsCard';
 import { ModelsCard } from '@/components/ModelsCard';
 import { ScanModeCard } from '@/components/ScanModeCard';
@@ -224,6 +225,8 @@ export default function SettingsScreen() {
         <ModelsCard />
 
         <ScanModeCard />
+
+        <EarbudRemoteCard />
 
         <WledCard />
 

@@ -8,8 +8,10 @@ import { AnswerCard } from '@/components/AnswerCard';
 import { BrandBar } from '@/components/BrandBar';
 import { CameraModal } from '@/components/CameraModal';
 import { CropModal } from '@/components/CropModal';
+import { RemoteShutterBar } from '@/components/RemoteShutterBar';
 import { ScanSheet } from '@/components/ScanSheet';
 import { useAnswer } from '@/hooks/use-answer';
+import { useEarbudRemote } from '@/hooks/use-earbud-remote';
 import { useOcrScanner } from '@/hooks/use-ocr-scanner';
 import { collectAnswerLabels } from '@/lib/wled';
 import { syncAnswerColors } from '@/lib/wled-client';
@@ -20,6 +22,13 @@ export default function HomeScreen() {
   const answer = useAnswer();
   const resetAnswer = answer.reset;
   const ask = answer.ask;
+  const answerBusy = answer.status === 'loading' || answer.retryingIndex !== null;
+  const remoteBusy = scanner.isBusy || scanner.cropSource !== null || answerBusy;
+  const remote = useEarbudRemote({
+    answerBusy,
+    requestCapture: scanner.requestRemoteCapture,
+    cancelCaptureRequest: scanner.cancelCaptureRequest,
+  });
   const autoAnswerPending = scanner.autoAnswerPending;
   const consumeAutoAnswer = scanner.consumeAutoAnswer;
   const autoAnswerTriggered = useRef(false);
@@ -158,6 +167,17 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
+      {remote.enabled ? (
+        <RemoteShutterBar
+          action={remote.action}
+          armed={remote.armed}
+          busy={remoteBusy}
+          error={remote.error}
+          onArm={remote.arm}
+          onDisarm={remote.disarm}
+        />
+      ) : null}
+
       <ActionBar
         isBusy={scanner.isBusy}
         hasImage={scanner.imageUri !== null}
@@ -167,6 +187,10 @@ export default function HomeScreen() {
 
       <CameraModal
         visible={scanner.cameraOpen}
+        captureRequestId={scanner.captureRequestId}
+        onCaptureBegin={scanner.beginCapture}
+        onCaptureEnd={scanner.endCapture}
+        onCaptureRequestCancel={scanner.cancelCaptureRequest}
         onClose={scanner.closeCamera}
         onCaptured={scanner.capturePhoto}
       />
