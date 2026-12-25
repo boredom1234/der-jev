@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { selectAnswerOptions } from '../src/lib/answer-selection.ts';
+import {
+  getEarbudRemoteActionLabel,
+  isEarbudRemoteAction,
+  normalizeEarbudRemoteAction,
+} from '../src/lib/earbud-remote-actions.ts';
 import { normalizeQuestions } from '../src/lib/mcq.ts';
 import {
   detectSelectionHint,
@@ -182,6 +187,16 @@ test('selectAnswerOptions breaks probability ties by original option order', () 
   });
 
   assert.deepEqual(selected.map((option) => option.label), ['A', 'B']);
+});
+
+test('earbud remote actions normalize stored values and reject unknown input', () => {
+  assert.equal(normalizeEarbudRemoteAction('play-pause'), 'play-pause');
+  assert.equal(normalizeEarbudRemoteAction('next'), 'next');
+  assert.equal(normalizeEarbudRemoteAction('previous'), 'previous');
+  assert.equal(normalizeEarbudRemoteAction('volume-up'), 'play-pause');
+  assert.equal(normalizeEarbudRemoteAction(null), 'play-pause');
+  assert.equal(isEarbudRemoteAction({ action: 'next' }), false);
+  assert.equal(getEarbudRemoteActionLabel('next'), 'Next track');
 });
 
 test('fitsWledSocketFrame enforces ESP8266, ESP32, and conservative unknown limits', () => {
