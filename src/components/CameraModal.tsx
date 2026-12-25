@@ -15,6 +15,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAutoMode } from '@/lib/auto-mode';
 import { colors, radii } from '@/theme';
 
+const FOCUS_WARMUP_MS = 700;
+
+function describeCameraHint(focusWarmingUp: boolean, autoMode: boolean): string {
+  if (focusWarmingUp) {
+    return 'Focusing camera…';
+  }
+
+  return autoMode ? 'Auto mode: answers after capture' : 'Fit the question in frame';
+}
+
 type Props = {
   visible: boolean;
   captureRequestId: number | null;
@@ -59,6 +69,8 @@ function CameraContent({
   const [torchOn, setTorchOn] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [focusReady, setFocusReady] = useState(false);
+  const [focusSession, setFocusSession] = useState(0);
   const [autoMode, setAutoMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,6 +115,16 @@ function CameraContent({
     }
   }, [onCaptureRequestCancel, permission]);
 
+  useEffect(() => {
+    if (!cameraReady) {
+      return;
+    }
+
+    const timer = setTimeout(() => setFocusReady(true), FOCUS_WARMUP_MS);
+
+    return () => clearTimeout(timer);
+  }, [cameraReady, focusSession]);
+
   const handleClose = useCallback(() => {
     if (!captureLock.current) {
       onClose();
@@ -110,7 +132,7 @@ function CameraContent({
   }, [onClose]);
 
   const handleCapture = useCallback(async () => {
-    if (!cameraRef.current || !cameraReady || captureLock.current) {
+    if (!cameraRef.current || !cameraReady || !focusReady || captureLock.current) {
       return;
     }
 
@@ -139,12 +161,13 @@ function CameraContent({
       setCapturing(false);
       onCaptureEnd();
     }
-  }, [cameraReady, onCaptureBegin, onCaptureEnd, onCaptured]);
+  }, [cameraReady, focusReady, onCaptureBegin, onCaptureEnd, onCaptured]);
 
   useEffect(() => {
     if (
       captureRequestId === null ||
       !cameraReady ||
+      !focusReady ||
       captureLock.current ||
       handledRequest.current === captureRequestId
     ) {
@@ -153,7 +176,7 @@ function CameraContent({
 
     handledRequest.current = captureRequestId;
     void handleCapture();
-  }, [cameraReady, captureRequestId, handleCapture]);
+  }, [cameraReady, captureRequestId, focusReady, handleCapture]);
 
   const handleRequestPermission = () => {
     void requestPermission();
@@ -162,6 +185,16 @@ function CameraContent({
   const handleOpenSettings = () => {
     void Linking.openSettings();
   };
+
+  const focusWarmingUp = cameraReady && !focusReady;
+  const shutterDisabled = capturing || !focusReady;
+  const shutterBusy = capturing || focusWarmingUp;
+
+  const handleCameraReady = useCallback(() => {
+    setFocusReady(false);
+    setCameraReady(true);
+    setFocusSession((current) => current + 1);
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -174,9 +207,10 @@ function CameraContent({
             mode="picture"
             animateShutter={false}
             enableTorch={torchOn}
-            onCameraReady={() => setCameraReady(true)}
+            onCameraReady={handleCameraReady}
             onMountError={() => {
               setCameraReady(false);
+              setFocusReady(false);
               setError('The camera could not be started. Try again.');
               onCaptureRequestCancel();
             }}
@@ -217,23 +251,21 @@ function CameraContent({
 
             <View style={styles.bottom}>
               {error ? <Text style={styles.error}>{error}</Text> : null}
-              <Text style={styles.hint}>
-                {autoMode ? 'Auto mode: answers after capture' : 'Fit the question in frame'}
-              </Text>
+              <Text style={styles.hint}>{describeCameraHint(focusWarmingUp, autoMode)}</Text>
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Take photo"
-                accessibilityState={{ disabled: capturing || !cameraReady, busy: capturing }}
-                disabled={capturing || !cameraReady}
+                accessibilityLabel={focusWarmingUp ? 'Focusing camera' : 'Take photo'}
+                accessibilityState={{ disabled: shutterDisabled, busy: shutterBusy }}
+                disabled={shutterDisabled}
                 onPress={() => void handleCapture()}
                 style={({ pressed }) => [
                   styles.shutter,
                   pressed && styles.pressed,
-                  (!cameraReady || capturing) && styles.disabled,
+                  shutterDisabled && styles.disabled,
                 ]}
               >
-                {capturing ? (
+                {shutterBusy ? (
                   <ActivityIndicator size="small" color={colors.canvas} />
                 ) : (
                   <View style={styles.shutterInner} />

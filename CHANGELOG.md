@@ -14,6 +14,12 @@ All notable changes to Der Jev are documented here. The format is based on
   model; volume, call, and assistant controls are not supported. This adds a local Android native
   module, so a native rebuild is required.
 
+### Changed
+
+- Camera captures now wait 700 ms after the preview opens for autofocus to settle. The shutter
+  shows a focusing state until then, and a queued Earbud remote capture fires automatically when
+  focus time ends.
+
 ## [1.10.0] - 2026-12-20
 
 ### Changed
