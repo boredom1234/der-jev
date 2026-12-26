@@ -22,6 +22,7 @@ All notable changes to Der Jev are documented here. The format is based on
 - Arming the Earbud remote now pauses other media temporarily and takes over media buttons, so
   earbud controls no longer keep controlling music while armed. Disarming or leaving Home releases
   audio focus.
+- WLED answer color D/4 is now amber instead of yellow.
 
 ## [1.10.0] - 2026-12-20
 

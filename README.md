@@ -186,7 +186,7 @@ the answer. It skips the crop screen and the **Answer with decider** tap.
 
 Settings → WLED → **Answer colors** optionally lights a local WLED device when answers appear.
 Choose the device address (default `192.168.1.3`) and a 1%-100% brightness slider (default 25%).
-Option colors map A/1 red, B/2 green, C/3 blue, D/4 yellow, and E/5 magenta. When multiple
+Option colors map A/1 red, B/2 green, C/3 blue, D/4 amber, and E/5 magenta. When multiple
 options are selected for a multi-answer question, their distinct colors show as horizontal bands
 on a 2D matrix (or equal blocks on a 1D strip), and the lights turn off after 3.5 seconds. The
 app talks to WLED over a persistent local WebSocket with automatic HTTP fallback. Only the
